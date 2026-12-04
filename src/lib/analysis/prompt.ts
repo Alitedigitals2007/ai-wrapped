@@ -33,6 +33,11 @@ export const ENGINEERED_PROMPT = `Analyze my personality based on everything you
 7. Fun insights: my signature prompt style, my most unexpected or wildest prompt, my biggest rabbit hole, my most creative moment, and one funny observation about how I use AI.
 8. Which achievement badges I deserve (e.g. Researcher, Builder, Innovator, Creator, Night Owl, Knowledge Seeker, AI Power User).
 9. Predictions: the next skill I will learn, my next challenge, and one book, one project, and one learning path you recommend for me.
+10. My vocabulary fingerprint: the top 20 words I use most often, my most used phrase, my vocabulary level, and my writing/prompt/question styles.
+11. My AI pet peeves: what frustrates me about AI interactions (vague prompts, lack of context, etc.).
+12. My question DNA: my typical question patterns, weirdest prompt, most creative prompt, biggest rabbit hole, funniest insight.
+13. My AI soundtrack: the artist/genre that matches my vibe (Afrobeats: Asake, Burna Boy, Rema, Wizkid, Davido, Tems, Seyi Vibez, Odumodublvck, Ayra Starr, Kizz Daniel, Mavado, Fola; or crossover: The Weeknd, Drake, SZA, Travis Scott, Tyler the Creator, Frank Ocean).
+14. My phone/AI habits: hours saved per week, primary use case, research/writing/coding levels, prompt style fingerprint.
 
 Be specific. Use concrete examples from our actual conversations whenever possible. End with a fun fact about me.`;
 

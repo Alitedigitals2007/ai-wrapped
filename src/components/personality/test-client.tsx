@@ -9,8 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { ArrowLeft, ArrowRight, Sparkles, Brain } from "lucide-react";
+import { AppScene, AppTopBar } from "@/components/layout/app-shell";
+import { ArrowLeft, ArrowRight, Brain, Sparkles, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Phase = "intro" | "quiz" | "open" | "loading";
@@ -23,6 +23,13 @@ const LOADING_MESSAGES = [
   "Reading between the lines...",
   "Finding your strengths...",
   "Writing your personality report...",
+];
+
+const PREVIEW_DIMENSIONS = [
+  { label: "Empathy", score: 88, color: "from-rose-400 to-pink-300" },
+  { label: "Curiosity", score: 92, color: "from-teal-400 to-cyan-300" },
+  { label: "Ambition", score: 74, color: "from-amber-400 to-orange-300" },
+  { label: "Risk", score: 46, color: "from-sky-400 to-blue-300" },
 ];
 
 export default function PersonalityTestClient() {
@@ -93,17 +100,17 @@ export default function PersonalityTestClient() {
   };
 
   return (
-    <main className="relative flex-1 min-h-screen px-4 pt-28 pb-20 overflow-hidden">
-      <div className="pointer-events-none fixed inset-0 -z-10">
-        <div className="absolute -top-32 right-0 size-96 rounded-full bg-teal-400/30 dark:bg-teal-600/20 blur-[120px]" />
-        <div className="absolute bottom-0 -left-32 size-96 rounded-full bg-cyan-400/25 dark:bg-cyan-500/10 blur-[120px]" />
-      </div>
+    <AppScene accent="teal">
+      <AppTopBar
+        backLabel="Home"
+        right={
+          <span className="hidden rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-white/40 sm:inline-flex">
+            15 dimensions · 3 min
+          </span>
+        }
+      />
 
-      <div className="absolute top-6 right-4">
-        <ThemeToggle />
-      </div>
-
-      <div className="mx-auto max-w-2xl">
+      <div className="mx-auto mt-10 max-w-6xl">
         <AnimatePresence mode="wait">
           {phase === "intro" && (
             <motion.div
@@ -112,56 +119,111 @@ export default function PersonalityTestClient() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.35 }}
+              className="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr]"
             >
-              <div className="text-center mb-10">
-                <div className="mx-auto size-20 grid place-items-center rounded-3xl bg-gradient-to-br from-teal-600 via-emerald-600 to-cyan-500 text-4xl text-white shadow-2xl shadow-emerald-500/30">
-                  🧠
-                </div>
-                <h1 className="mt-6 font-display text-4xl md:text-5xl font-bold tracking-tight">
-                  What&apos;s your <span className="text-gradient">personality?</span>
+              <div>
+                <span className="inline-flex items-center gap-2 rounded-full border border-teal-400/20 bg-teal-400/10 px-4 py-1.5 text-xs font-semibold text-teal-200">
+                  <Sparkles className="size-3.5" /> Personality test
+                </span>
+                <h1 className="mt-6 font-display text-5xl font-bold leading-[0.95] tracking-tight md:text-7xl">
+                  What&apos;s your
+                  <br />
+                  <span className="text-gradient">personality?</span>
                 </h1>
-                <p className="mt-4 text-muted-foreground max-w-md mx-auto">
-                  Answer {MCQ_COUNT} short scenario questions plus a few about yourself. No right or
-                  wrong answers — just be honest. It takes about 3 minutes.
+                <p className="mt-6 max-w-lg text-base leading-relaxed text-white/55">
+                  Answer {MCQ_COUNT} short scenarios and a few optional prompts. We score 15
+                  dimensions, then write a report that sounds like a person — not a label.
                 </p>
-              </div>
 
-              <div className="glass rounded-3xl p-6 md:p-8">
-                <div className="grid grid-cols-2 gap-3 text-sm">
+                <div className="mt-8 flex flex-wrap gap-2">
+                  {["No account", "No wrong answers", "AI-written report", "Shareable cards"].map(
+                    (tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-white/55"
+                      >
+                        {tag}
+                      </span>
+                    )
+                  )}
+                </div>
+
+                <div className="mt-10 grid grid-cols-3 gap-3">
                   {[
-                    ["🧭", "15 personality dimensions"],
-                    ["🎯", "Scenario-based, not labels"],
-                    ["✨", "AI-written report"],
-                    ["🔗", "Shareable + comparable"],
-                  ].map(([e, t]) => (
-                    <div key={t} className="rounded-2xl bg-black/[0.03] dark:bg-white/[0.04] p-3">
-                      <div className="text-lg">{e}</div>
-                      <div className="mt-1 text-xs text-muted-foreground">{t}</div>
+                    [String(MCQ_COUNT), "scenarios"],
+                    ["15", "dimensions"],
+                    ["~3", "minutes"],
+                  ].map(([n, l]) => (
+                    <div key={l} className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
+                      <p className="font-display text-2xl font-bold text-teal-300">{n}</p>
+                      <p className="mt-0.5 text-[10px] uppercase tracking-[0.15em] text-white/35">
+                        {l}
+                      </p>
                     </div>
                   ))}
                 </div>
+              </div>
 
-                <div className="mt-6 space-y-2">
-                  <Label htmlFor="pname">Your name</Label>
-                  <Input
-                    id="pname"
-                    placeholder="e.g. Alite"
-                    value={name}
-                    maxLength={40}
-                    autoFocus
-                    onChange={(e) => setName(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && startQuiz()}
-                    className="text-lg h-12"
-                  />
-                  {nameError && <p className="text-xs text-destructive">{nameError}</p>}
+              <div className="relative">
+                <div aria-hidden className="absolute -inset-6 rounded-[3rem] bg-teal-500/10 blur-3xl" />
+                <div className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-white/[0.055] p-6 shadow-2xl shadow-black/40 backdrop-blur-2xl md:p-8">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/40">
+                        Sample report
+                      </p>
+                      <p className="mt-2 font-display text-2xl font-bold">The Quiet Storm</p>
+                    </div>
+                    <span className="grid size-12 place-items-center rounded-full border border-teal-300/30 bg-teal-400/15 text-lg">
+                      🧠
+                    </span>
+                  </div>
+
+                  <div className="mt-7 space-y-4">
+                    {PREVIEW_DIMENSIONS.map((d, i) => (
+                      <div key={d.label}>
+                        <div className="mb-1.5 flex items-center justify-between text-xs">
+                          <span className="text-white/50">{d.label}</span>
+                          <span className="font-bold tabular-nums">{d.score}</span>
+                        </div>
+                        <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+                          <motion.div
+                            className={cn("h-full rounded-full bg-gradient-to-r", d.color)}
+                            initial={{ width: 0 }}
+                            animate={{ width: `${d.score}%` }}
+                            transition={{ duration: 1, delay: 0.3 + i * 0.1, ease: "easeOut" }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="mt-7 rounded-2xl border border-white/10 bg-black/20 p-4">
+                    <Label htmlFor="pname" className="text-xs uppercase tracking-[0.18em] text-white/40">
+                      Your name
+                    </Label>
+                    <Input
+                      id="pname"
+                      placeholder="e.g. Alite"
+                      value={name}
+                      maxLength={40}
+                      autoFocus
+                      onChange={(e) => setName(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && startQuiz()}
+                      className="mt-2 h-12 rounded-xl border-white/10 bg-white/[0.06] text-base text-white placeholder:text-white/25 focus-visible:border-teal-400/50 focus-visible:ring-teal-400/20"
+                    />
+                    {nameError && <p className="mt-1.5 text-xs text-rose-300">{nameError}</p>}
+                    <Button
+                      onClick={startQuiz}
+                      className="mt-4 h-12 w-full rounded-xl bg-gradient-to-r from-teal-400 via-emerald-400 to-cyan-400 text-base font-bold text-black hover:from-teal-300 hover:via-emerald-300 hover:to-cyan-300"
+                    >
+                      Start the test <ArrowRight className="ml-2 size-4" />
+                    </Button>
+                    <p className="mt-3 text-center text-[10px] text-white/25">
+                      No signup. Your name is just for the report.
+                    </p>
+                  </div>
                 </div>
-
-                <Button
-                  onClick={startQuiz}
-                  className="mt-6 w-full h-12 text-base font-semibold bg-gradient-to-r from-teal-600 via-emerald-600 to-cyan-500 hover:from-teal-500 hover:via-emerald-500 hover:to-cyan-400"
-                >
-                  Start the test <ArrowRight className="ml-2 size-4" />
-                </Button>
               </div>
             </motion.div>
           )}
@@ -173,28 +235,29 @@ export default function PersonalityTestClient() {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -40 }}
               transition={{ duration: 0.25, ease: "easeOut" }}
+              className="mx-auto max-w-3xl"
             >
-              <div className="mb-6">
-                <div className="flex items-center justify-between text-xs text-muted-foreground mb-2">
-                  <span className="font-semibold uppercase tracking-wider">{current.section}</span>
+              <div className="mb-8">
+                <div className="mb-3 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.18em] text-white/40">
+                  <span className="text-teal-300">{current.section}</span>
                   <span>
                     {index + 1} / {mcqs.length}
                   </span>
                 </div>
-                <div className="h-1.5 rounded-full bg-black/10 overflow-hidden dark:bg-white/10">
+                <div className="h-2 overflow-hidden rounded-full bg-white/10">
                   <motion.div
-                    className="h-full rounded-full bg-gradient-to-r from-teal-500 via-emerald-500 to-cyan-500"
+                    className="h-full rounded-full bg-gradient-to-r from-teal-400 via-emerald-400 to-cyan-400 shadow-[0_0_20px_rgba(45,212,191,0.6)]"
                     animate={{ width: `${(index / mcqs.length) * 100}%` }}
                     transition={{ duration: 0.3 }}
                   />
                 </div>
               </div>
 
-              <h2 className="font-display text-2xl md:text-3xl font-bold leading-snug min-h-[3.5rem]">
+              <h2 className="min-h-[4.5rem] font-display text-3xl font-bold leading-tight tracking-tight md:text-4xl">
                 {current.text}
               </h2>
 
-              <div className="mt-8 space-y-3">
+              <div className="mt-9 space-y-3">
                 {current.options.map((opt, i) => (
                   <motion.button
                     key={opt.key}
@@ -203,29 +266,33 @@ export default function PersonalityTestClient() {
                     transition={{ delay: 0.06 * i }}
                     onClick={() => pick(current.id, opt.key)}
                     className={cn(
-                      "w-full text-left glass rounded-2xl p-4 flex items-center gap-4 transition-all hover:bg-black/5 dark:hover:bg-white/[0.08]",
-                      answerForCurrent === opt.key &&
-                        "border-teal-400/70 bg-teal-500/15 ring-2 ring-teal-400/40"
+                      "group flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition-all md:p-5",
+                      answerForCurrent === opt.key
+                        ? "border-teal-300/60 bg-teal-400/15 ring-2 ring-teal-400/30"
+                        : "border-white/10 bg-white/[0.04] hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[0.07]"
                     )}
                   >
-                    <span className="size-9 shrink-0 grid place-items-center rounded-full bg-gradient-to-br from-teal-600 to-emerald-600 text-white font-bold text-sm">
+                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-teal-400/30 to-emerald-400/10 text-xl ring-1 ring-white/10">
                       {opt.emoji}
                     </span>
-                    <span className="font-medium text-sm md:text-base leading-snug">{opt.label}</span>
+                    <span className="font-medium leading-snug text-white/90 md:text-lg">
+                      {opt.label}
+                    </span>
+                    <ArrowRight className="ml-auto size-4 shrink-0 text-white/20 transition-all group-hover:translate-x-0.5 group-hover:text-teal-300" />
                   </motion.button>
                 ))}
               </div>
 
-              <div className="mt-6 flex items-center justify-between">
+              <div className="mt-8 flex items-center justify-between">
                 <Button
                   variant="ghost"
                   onClick={() => setIndex((i) => Math.max(0, i - 1))}
                   disabled={index === 0}
-                  className="text-muted-foreground"
+                  className="rounded-full text-white/55 hover:bg-white/10 hover:text-white"
                 >
                   <ArrowLeft className="mr-2 size-4" /> Back
                 </Button>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-xs text-white/35">
                   {progress}% complete · {answered}/{TOTAL_COUNT}
                 </span>
               </div>
@@ -239,22 +306,32 @@ export default function PersonalityTestClient() {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.3 }}
+              className="mx-auto max-w-3xl"
             >
-              <div className="text-center mb-8">
-                <h2 className="font-display text-3xl md:text-4xl font-bold tracking-tight">
-                  A little more <span className="text-gradient">about you</span>
+              <div className="mb-8 text-center">
+                <p className="eyebrow">Almost there</p>
+                <h2 className="mt-3 font-display text-3xl font-bold tracking-tight md:text-5xl">
+                  A little more <span className="text-gradient">about you.</span>
                 </h2>
-                <p className="mt-3 text-muted-foreground">
-                  Six optional questions. They help the AI write a warmer, more personal report.
+                <p className="mx-auto mt-3 max-w-md text-sm text-white/50">
+                  Six optional prompts. They help the AI write a warmer, more personal report.
                 </p>
               </div>
 
-              <div className="space-y-5">
-                {opens.map((q) => (
-                  <div key={q.id} className="glass rounded-3xl p-5">
-                    <Label htmlFor={`open-${q.id}`} className="text-base font-semibold">
-                      {q.text}
-                    </Label>
+              <div className="space-y-4">
+                {opens.map((q, i) => (
+                  <div
+                    key={q.id}
+                    className="rounded-3xl border border-white/[0.08] bg-white/[0.035] p-5 backdrop-blur-xl md:p-6"
+                  >
+                    <div className="flex items-start gap-3">
+                      <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-[11px] font-bold text-teal-300">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <Label htmlFor={`open-${q.id}`} className="text-base font-semibold leading-snug">
+                        {q.text}
+                      </Label>
+                    </div>
                     <Textarea
                       id={`open-${q.id}`}
                       placeholder={q.placeholder}
@@ -262,23 +339,27 @@ export default function PersonalityTestClient() {
                       maxLength={q.maxLength}
                       rows={2}
                       onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}
-                      className="mt-3 text-sm resize-y"
+                      className="mt-3 resize-y rounded-xl border-white/10 bg-white/[0.04] text-sm text-white placeholder:text-white/25 focus-visible:border-teal-400/50 focus-visible:ring-teal-400/20"
                     />
-                    <div className="text-right text-[11px] text-muted-foreground">
+                    <div className="mt-1 text-right text-[10px] text-white/25">
                       {q.maxLength ? `${(answers[q.id] ?? "").length}/${q.maxLength}` : ""}
                     </div>
                   </div>
                 ))}
               </div>
 
-              <div className="mt-8 flex gap-3">
-                <Button variant="outline" onClick={() => setPhase("quiz")} className="h-12 px-5">
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <Button
+                  variant="outline"
+                  onClick={() => setPhase("quiz")}
+                  className="h-12 rounded-full border-white/15 bg-transparent px-5 text-white hover:bg-white/10 hover:text-white"
+                >
                   <ArrowLeft className="mr-2 size-4" /> Back
                 </Button>
                 <Button
                   onClick={submit}
                   disabled={submitting}
-                  className="flex-1 h-12 text-base font-semibold bg-gradient-to-r from-teal-600 via-emerald-600 to-cyan-500 hover:from-teal-500 hover:via-emerald-500 hover:to-cyan-400"
+                  className="h-12 flex-1 rounded-full bg-gradient-to-r from-teal-400 via-emerald-400 to-cyan-400 text-base font-bold text-black hover:from-teal-300 hover:via-emerald-300 hover:to-cyan-300"
                 >
                   <Sparkles className="mr-2 size-4" /> Build my personality report
                 </Button>
@@ -291,32 +372,41 @@ export default function PersonalityTestClient() {
               key="loading"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="text-center py-20"
+              className="relative mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center text-center"
             >
-              <motion.div
-                animate={{ rotate: 360 }}
-                transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-                className="mx-auto size-24 rounded-full border-4 border-black/10 dark:border-white/10 border-t-emerald-500 border-r-teal-500 border-b-cyan-500"
-              />
+              <div className="relative grid size-40 place-items-center">
+                <motion.div
+                  animate={{ rotate: 360 }}
+                  transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
+                  className="absolute inset-0 rounded-full border border-white/10 border-t-teal-400 border-r-emerald-400"
+                />
+                <motion.div
+                  animate={{ rotate: -360 }}
+                  transition={{ duration: 2.2, repeat: Infinity, ease: "linear" }}
+                  className="absolute inset-5 rounded-full border border-white/10 border-b-cyan-400 border-l-sky-400"
+                />
+                <div className="grid size-20 place-items-center rounded-full bg-teal-400/10 text-3xl ring-1 ring-teal-400/20">
+                  <Brain className="size-9 text-teal-300" />
+                </div>
+              </div>
               <AnimatePresence mode="wait">
                 <motion.p
                   key={loadingMsg}
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
-                  className="mt-8 font-display text-2xl font-semibold"
+                  className="mt-9 font-display text-2xl font-semibold md:text-3xl"
                 >
                   {LOADING_MESSAGES[loadingMsg]}
                 </motion.p>
               </AnimatePresence>
-              <p className="mt-3 text-sm text-muted-foreground">
-                <Brain className="inline size-4 mr-1.5" />
-                Our AI is reading your {answered} answers...
+              <p className="mt-3 flex items-center gap-1.5 text-sm text-white/40">
+                <Zap className="size-4 text-teal-300" /> Reading your {answered} answers...
               </p>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
-    </main>
+    </AppScene>
   );
 }

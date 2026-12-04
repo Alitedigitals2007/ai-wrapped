@@ -7,8 +7,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { Lock } from "lucide-react";
+import { APP_NAME } from "@/lib/brand";
+import { AppScene } from "@/components/layout/app-shell";
 
 export default function AdminLogin() {
   const router = useRouter();
@@ -41,44 +42,64 @@ export default function AdminLogin() {
   };
 
   return (
-    <main className="relative flex-1 min-h-screen grid place-items-center px-4">
-      <div className="pointer-events-none fixed inset-0 -z-10">
-        <div className="absolute top-1/4 left-1/4 size-96 rounded-full bg-teal-400/30 dark:bg-teal-600/20 blur-[130px]" />
-        <div className="absolute bottom-1/4 right-1/4 size-96 rounded-full bg-emerald-400/25 dark:bg-emerald-600/20 blur-[130px]" />
-      </div>
-      <div className="fixed top-4 right-4">
-        <ThemeToggle />
-      </div>
-      <form onSubmit={submit} className="glass rounded-3xl p-8 w-full max-w-sm">
-        <div className="mx-auto size-14 grid place-items-center rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-600">
-          <Lock className="size-6 text-white" />
-        </div>
-        <h1 className="mt-5 text-center font-display text-2xl font-bold">Admin Login</h1>
-        <p className="mt-1 text-center text-sm text-muted-foreground">
-          Enter the admin password to view submissions.
-        </p>
-        <div className="mt-6 space-y-2">
-          <Label htmlFor="password">Password</Label>
-          <Input
-            id="password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-            autoFocus
-            className="h-12"
-          />
-        </div>
-        <Button type="submit" disabled={loading || !password} className="mt-5 w-full h-12">
-          {loading ? "Checking..." : "Log in"}
-        </Button>
-        <Link href="/" className="mt-4 block text-center text-sm text-muted-foreground hover:text-foreground">
-          ← Back to site
+    <AppScene accent="emerald" className="grid place-items-center px-4">
+      <div className="w-full max-w-sm">
+        <Link
+          href="/"
+          className="mb-8 flex items-center justify-center gap-2 font-display text-sm font-bold tracking-tight text-white/60 transition-colors hover:text-white"
+        >
+          <span className="text-emerald-300">✦</span> {APP_NAME}
         </Link>
-        <p className="mt-6 text-center text-xs text-muted-foreground/70">
-          Built by <span className="font-semibold text-muted-foreground">Alite</span>
-        </p>
-      </form>
-    </main>
+        <form
+          onSubmit={submit}
+          className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-white/[0.055] p-8 shadow-2xl shadow-black/40 backdrop-blur-2xl"
+        >
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -right-16 -top-20 size-48 rounded-full bg-emerald-400/20 blur-3xl"
+          />
+          <div className="relative">
+            <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-400 text-black shadow-lg shadow-emerald-500/20">
+              <Lock className="size-6" />
+            </div>
+            <p className="mt-6 text-center text-[11px] font-semibold uppercase tracking-[0.24em] text-emerald-200/70">
+              Restricted access
+            </p>
+            <h1 className="mt-2 text-center font-display text-2xl font-bold">Admin Login</h1>
+            <p className="mt-2 text-center text-sm text-white/45">
+              Enter the admin password to view submissions.
+            </p>
+            <div className="mt-6 space-y-2">
+              <Label htmlFor="password" className="text-white/60">Password</Label>
+              <Input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                autoFocus
+                className="h-12 border-white/10 bg-white/[0.04]"
+              />
+            </div>
+            <Button
+              type="submit"
+              disabled={loading || !password}
+              className="mt-5 h-12 w-full bg-gradient-to-r from-emerald-400 to-teal-400 font-bold text-black hover:from-emerald-300 hover:to-teal-300"
+            >
+              {loading ? "Checking..." : "Log in"}
+            </Button>
+            <Link
+              href="/"
+              className="mt-4 block text-center text-sm text-white/40 transition-colors hover:text-white"
+            >
+              ← Back to site
+            </Link>
+            <p className="mt-6 text-center text-xs text-white/30">
+              Built by <span className="font-semibold text-white/50">Alite</span>
+            </p>
+          </div>
+        </form>
+      </div>
+    </AppScene>
   );
 }

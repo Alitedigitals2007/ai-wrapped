@@ -8,8 +8,9 @@ import { QUIZ_PACKS } from "@/lib/quiz/packs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { ArrowLeft, Plus, Trash2, Sparkles, Wand2 } from "lucide-react";
+import { AppScene, AppTopBar } from "@/components/layout/app-shell";
+import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
+import { ArrowRight, Check, Plus, Sparkles, Trash2, Wand2 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
@@ -29,60 +30,73 @@ function QuestionEditor({
   onRemove: () => void;
 }) {
   return (
-    <div className="glass rounded-3xl p-5 md:p-6">
+    <div className="rounded-3xl border border-white/10 bg-white/[0.035] p-5 backdrop-blur-xl transition-colors hover:border-white/15 md:p-6">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-display font-bold text-sm uppercase tracking-wider text-muted-foreground">
-          Question {index + 1}
+        <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-white/40">
+          <span className="text-amber-300">{String(index + 1).padStart(2, "0")}</span>
+          Question
         </span>
-        <Button variant="ghost" size="icon" onClick={onRemove} className="size-8 text-muted-foreground hover:text-destructive" aria-label="Remove question">
+        <button
+          onClick={onRemove}
+          className="grid size-8 place-items-center rounded-full border border-white/10 text-white/35 transition-colors hover:border-rose-400/30 hover:bg-rose-500/10 hover:text-rose-300"
+          aria-label="Remove question"
+        >
           <Trash2 className="size-4" />
-        </Button>
+        </button>
       </div>
 
       <div className="mt-4">
-        <Label htmlFor={`q${index}-text`}>Your question</Label>
+        <Label htmlFor={`q${index}-text`} className="text-xs uppercase tracking-[0.16em] text-white/40">
+          Your question
+        </Label>
         <Input
           id={`q${index}-text`}
           value={draft.text}
           maxLength={120}
           placeholder="e.g. What would I order at a restaurant?"
           onChange={(e) => onChange({ ...draft, text: e.target.value })}
-          className="mt-2 h-11"
+          className="mt-2 h-12 rounded-xl border-white/10 bg-white/[0.05] text-white placeholder:text-white/20 focus-visible:border-amber-400/50 focus-visible:ring-amber-400/20"
         />
       </div>
 
       <div className="mt-4 grid gap-2 sm:grid-cols-2">
-        {draft.options.map((opt, oi) => (
-          <div key={oi} className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onChange({ ...draft, correctIndex: oi })}
-              title="Mark as the correct answer"
-              className={cn(
-                "shrink-0 size-8 grid place-items-center rounded-full border text-sm font-bold transition-colors",
-                draft.correctIndex === oi
-                  ? "bg-gradient-to-br from-teal-500 to-emerald-500 border-transparent text-white"
-                  : "border-border/70 text-muted-foreground hover:border-teal-400/60"
-              )}
-            >
-              {String.fromCharCode(65 + oi)}
-            </button>
-            <Input
-              value={opt}
-              maxLength={60}
-              placeholder={`Option ${String.fromCharCode(65 + oi)}`}
-              onChange={(e) => {
-                const options = [...draft.options];
-                options[oi] = e.target.value;
-                onChange({ ...draft, options });
-              }}
-              className="h-10"
-            />
-          </div>
-        ))}
+        {draft.options.map((opt, oi) => {
+          const active = draft.correctIndex === oi;
+          return (
+            <div key={oi} className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onChange({ ...draft, correctIndex: oi })}
+                title="Mark as the correct answer"
+                className={cn(
+                  "grid size-9 shrink-0 place-items-center rounded-xl border text-sm font-bold transition-all",
+                  active
+                    ? "border-transparent bg-gradient-to-br from-amber-400 to-rose-400 text-black"
+                    : "border-white/10 bg-white/[0.04] text-white/40 hover:border-white/25 hover:text-white"
+                )}
+              >
+                {String.fromCharCode(65 + oi)}
+              </button>
+              <Input
+                value={opt}
+                maxLength={60}
+                placeholder={`Option ${String.fromCharCode(65 + oi)}`}
+                onChange={(e) => {
+                  const options = [...draft.options];
+                  options[oi] = e.target.value;
+                  onChange({ ...draft, options });
+                }}
+                className={cn(
+                  "h-10 rounded-xl border-white/10 bg-white/[0.04] text-white placeholder:text-white/20",
+                  active && "border-amber-400/30 bg-amber-400/[0.06]"
+                )}
+              />
+            </div>
+          );
+        })}
       </div>
-      <p className="mt-2 text-[11px] text-muted-foreground">
-        Tap the letter of the option that is <span className="font-semibold">true about you</span>.
+      <p className="mt-2 text-[10px] text-white/30">
+        Tap the letter of the option that is <span className="font-semibold text-white/55">true about you</span>.
       </p>
     </div>
   );
@@ -115,7 +129,7 @@ export default function QuizCreatorClient() {
 
   const add = () => {
     setActivePack(null);
-    setDrafts((list) => [...list, { ...EMPTY_QUESTION }]);
+    setDrafts((list) => [...list, { ...EMPTY_QUESTION, options: [...EMPTY_QUESTION.options] }]);
   };
 
   const create = async () => {
@@ -148,80 +162,95 @@ export default function QuizCreatorClient() {
   };
 
   return (
-    <main className="relative flex-1 min-h-screen px-4 pt-24 pb-20">
-      <div className="pointer-events-none fixed inset-0 -z-10">
-        <div className="absolute -top-32 left-1/4 size-96 rounded-full bg-teal-400/30 dark:bg-teal-600/20 blur-[120px]" />
-        <div className="absolute bottom-0 -right-32 size-96 rounded-full bg-amber-400/25 dark:bg-amber-600/10 blur-[120px]" />
-      </div>
-
-      <div className="absolute top-6 right-4">
-        <ThemeToggle />
-      </div>
-
-      <div className="mx-auto max-w-3xl">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ArrowLeft className="size-4" /> Home
-        </Link>
-
-        <div className="mt-6 text-center">
-          <div className="mx-auto size-20 grid place-items-center rounded-3xl bg-gradient-to-br from-teal-600 via-emerald-600 to-cyan-500 text-4xl text-white shadow-2xl shadow-emerald-500/30">
-            👀
-          </div>
-          <h1 className="mt-6 font-display text-4xl md:text-5xl font-bold tracking-tight">
-            Who knows me <span className="text-gradient">best?</span>
-          </h1>
-          <p className="mt-3 text-muted-foreground max-w-lg mx-auto">
-            Write your own questions, mark the answers that are true about you, then send the
-            code to your friends. Highest score wins the crown. 👑
-          </p>
-        </div>
-
-        <div className="mt-8">
+    <AppScene accent="amber">
+      <AppTopBar
+        backLabel="Home"
+        right={
           <Link
             href="/quiz/pack"
-            className="group flex items-center justify-between gap-4 glass rounded-3xl px-5 py-4 hover:bg-black/5 dark:hover:bg-white/[0.07] transition-colors"
+            className="hidden items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-white/55 transition-colors hover:bg-white/10 hover:text-white sm:inline-flex"
+          >
+            Quiz packs <ArrowRight className="size-3.5" />
+          </Link>
+        }
+      />
+
+      <div className="mx-auto mt-10 max-w-4xl">
+        <Reveal>
+          <div className="relative overflow-hidden rounded-[2.5rem] border border-white/10 bg-white/[0.035] p-7 text-center backdrop-blur-2xl md:p-12">
+            <div aria-hidden className="absolute -left-20 -top-24 size-72 rounded-full bg-amber-500/25 blur-[100px]" />
+            <div aria-hidden className="absolute -bottom-24 -right-20 size-72 rounded-full bg-rose-500/20 blur-[100px]" />
+            <span className="relative inline-flex items-center gap-2 rounded-full border border-amber-400/20 bg-amber-400/10 px-4 py-1.5 text-xs font-semibold text-amber-200">
+              👀 Friends quiz
+            </span>
+            <h1 className="relative mt-5 font-display text-5xl font-bold leading-[0.95] tracking-tight md:text-7xl">
+              Who knows me
+              <br />
+              <span className="text-gradient-warm">best?</span>
+            </h1>
+            <p className="relative mx-auto mt-5 max-w-lg text-sm leading-relaxed text-white/50 md:text-base">
+              Write questions about you, mark the true answers, then send the code to your
+              friends. Highest score wins the crown. 👑
+            </p>
+            <div className="relative mx-auto mt-8 flex max-w-md flex-wrap items-center justify-center gap-2 text-xs text-white/40">
+              <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5">
+                ⚡ 2 minutes
+              </span>
+              <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5">
+                🔗 Share by code
+              </span>
+              <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5">
+                👑 Live leaderboard
+              </span>
+            </div>
+          </div>
+        </Reveal>
+
+        <Reveal delay={0.05} className="mt-4">
+          <Link
+            href="/quiz/pack"
+            className="group flex items-center justify-between gap-4 rounded-3xl border border-white/10 bg-gradient-to-r from-amber-500/10 via-orange-500/[0.06] to-rose-500/10 px-5 py-4 backdrop-blur-xl transition-colors hover:border-amber-400/30"
           >
             <div className="flex items-center gap-3">
-              <span className="text-2xl">🧩</span>
+              <span className="grid size-11 place-items-center rounded-2xl bg-amber-400/15 text-2xl ring-1 ring-amber-400/20">
+                🧩
+              </span>
               <div>
-                <div className="font-semibold">Don&apos;t feel like typing?</div>
-                <div className="text-sm text-muted-foreground">
-                  Play a ready-made pack (Couple, Best Friend, Family…) in under a minute.
+                <div className="text-sm font-semibold">Don&apos;t feel like typing?</div>
+                <div className="text-xs text-white/40">
+                  Play a ready-made pack — Couple, Best Friend, Family and more.
                 </div>
               </div>
             </div>
-            <span className="shrink-0 rounded-full bg-gradient-to-r from-amber-500 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white group-hover:gap-3 transition-all">
-              Play a pack →
+            <span className="hidden shrink-0 items-center gap-1 text-xs font-bold text-amber-300 sm:inline-flex">
+              Play a pack <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
             </span>
           </Link>
-        </div>
+        </Reveal>
 
-        <div className="mt-8">
-          <div className="flex items-center gap-2 mb-3">
-            <Wand2 className="size-4 text-muted-foreground" />
-            <span className="font-display font-bold text-sm uppercase tracking-wider text-muted-foreground">
+        <Reveal delay={0.08} className="mt-8">
+          <div className="mb-3 flex items-center gap-2">
+            <Wand2 className="size-4 text-amber-300" />
+            <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-white/40">
               Start from a pack
             </span>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
             <button
               onClick={() => {
                 setActivePack(null);
                 setDrafts(TEMPLATE_QUESTIONS.map((t) => ({ ...t, correctIndex: 0 })));
               }}
               className={cn(
-                "text-left rounded-2xl border p-4 transition-all hover:bg-black/5 dark:hover:bg-white/[0.06]",
+                "rounded-2xl border p-4 text-left transition-all",
                 activePack === null
-                  ? "border-teal-400/70 bg-teal-500/10 ring-2 ring-teal-400/40"
-                  : "border-border/70"
+                  ? "border-amber-400/50 bg-amber-400/10 ring-2 ring-amber-400/20"
+                  : "border-white/10 bg-white/[0.03] hover:border-white/25 hover:bg-white/[0.05]"
               )}
             >
               <div className="text-2xl">🧑</div>
-              <div className="mt-2 font-semibold text-sm">Me & My Quiz</div>
-              <div className="mt-1 text-xs text-muted-foreground">Generic starter</div>
+              <div className="mt-2 text-sm font-semibold">Me &amp; My Quiz</div>
+              <div className="mt-1 text-[11px] text-white/35">Generic starter</div>
             </button>
             {QUIZ_PACKS.map((p) => (
               <button
@@ -231,74 +260,93 @@ export default function QuizCreatorClient() {
                   setDrafts(p.questions.map((t) => ({ ...t, correctIndex: 0 })));
                 }}
                 className={cn(
-                  "text-left rounded-2xl border p-4 transition-all hover:bg-black/5 dark:hover:bg-white/[0.06]",
+                  "rounded-2xl border p-4 text-left transition-all",
                   activePack === p.id
-                    ? "border-amber-400/70 bg-amber-500/10 ring-2 ring-amber-400/40"
-                    : "border-border/70"
+                    ? "border-amber-400/50 bg-amber-400/10 ring-2 ring-amber-400/20"
+                    : "border-white/10 bg-white/[0.03] hover:border-white/25 hover:bg-white/[0.05]"
                 )}
               >
                 <div className="text-2xl">{p.emoji}</div>
-                <div className="mt-2 font-semibold text-sm">{p.title}</div>
-                <div className="mt-1 text-xs text-muted-foreground">{p.description}</div>
+                <div className="mt-2 text-sm font-semibold leading-tight">{p.title}</div>
+                <div className="mt-1 line-clamp-2 text-[11px] text-white/35">{p.description}</div>
               </button>
             ))}
           </div>
-          <p className="mt-3 text-xs text-muted-foreground">
-            A pack fills the questions below — edit anything you like before publishing.
-          </p>
-        </div>
+        </Reveal>
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-2">
-          <div>
-            <Label htmlFor="cname">Your name</Label>
-            <Input
-              id="cname"
-              value={name}
-              maxLength={40}
-              placeholder="e.g. Alite"
-              onChange={(e) => setName(e.target.value)}
-              className="mt-2 h-11"
-            />
+        <Reveal delay={0.05} className="mt-8">
+          <div className="grid gap-4 rounded-3xl border border-white/10 bg-white/[0.035] p-5 backdrop-blur-xl sm:grid-cols-2 md:p-6">
+            <div>
+              <Label htmlFor="cname" className="text-xs uppercase tracking-[0.16em] text-white/40">
+                Your name
+              </Label>
+              <Input
+                id="cname"
+                value={name}
+                maxLength={40}
+                placeholder="e.g. Alite"
+                onChange={(e) => setName(e.target.value)}
+                className="mt-2 h-12 rounded-xl border-white/10 bg-white/[0.05] text-white placeholder:text-white/20 focus-visible:border-amber-400/50 focus-visible:ring-amber-400/20"
+              />
+            </div>
+            <div>
+              <Label htmlFor="ctitle" className="text-xs uppercase tracking-[0.16em] text-white/40">
+                Quiz title <span className="normal-case tracking-normal text-white/25">(optional)</span>
+              </Label>
+              <Input
+                id="ctitle"
+                value={title}
+                maxLength={60}
+                placeholder="e.g. Do you actually know me?"
+                onChange={(e) => setTitle(e.target.value)}
+                className="mt-2 h-12 rounded-xl border-white/10 bg-white/[0.05] text-white placeholder:text-white/20 focus-visible:border-amber-400/50 focus-visible:ring-amber-400/20"
+              />
+            </div>
           </div>
-          <div>
-            <Label htmlFor="ctitle">Quiz title (optional)</Label>
-            <Input
-              id="ctitle"
-              value={title}
-              maxLength={60}
-              placeholder="e.g. Do you actually know me?"
-              onChange={(e) => setTitle(e.target.value)}
-              className="mt-2 h-11"
-            />
-          </div>
-        </div>
+        </Reveal>
 
-        <div className="mt-8 space-y-4">
+        <Stagger className="mt-8 space-y-4" stagger={0.05} delay={0.05}>
           {drafts.map((d, i) => (
-            <QuestionEditor
-              key={`q-${i}`}
-              index={i}
-              draft={d}
-              onChange={(next) => update(i, next)}
-              onRemove={() => remove(i)}
-            />
+            <StaggerItem key={`q-${i}`}>
+              <QuestionEditor
+                index={i}
+                draft={d}
+                onChange={(next) => update(i, next)}
+                onRemove={() => remove(i)}
+              />
+            </StaggerItem>
           ))}
+        </Stagger>
 
-          <Button variant="outline" onClick={add} className="w-full h-12 border-dashed">
-            <Plus className="mr-2 size-4" /> Add a question ({validCount} ready)
-          </Button>
-        </div>
+        <button
+          onClick={add}
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-3xl border border-dashed border-white/15 bg-white/[0.02] py-5 text-sm font-semibold text-white/45 transition-colors hover:border-amber-400/40 hover:bg-amber-400/[0.04] hover:text-amber-200"
+        >
+          <Plus className="size-4" /> Add a question
+          <span className="text-white/25">({validCount} ready)</span>
+        </button>
 
-        <div className="mt-8 sticky bottom-4">
-          <Button
-            onClick={create}
-            disabled={submitting || validCount === 0}
-            className="w-full h-14 text-base font-semibold bg-gradient-to-r from-teal-600 via-emerald-600 to-cyan-500 hover:from-teal-500 hover:via-emerald-500 hover:to-cyan-400 shadow-xl shadow-emerald-500/20"
-          >
-            <Sparkles className="mr-2 size-5" /> Create my quiz & get the code
-          </Button>
+        <div className="sticky bottom-4 z-20 mt-8">
+          <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/10 bg-black/60 p-3 shadow-2xl shadow-black/50 backdrop-blur-2xl sm:flex-row">
+            <div className="flex items-center gap-2 px-2 text-xs text-white/40">
+              <span className="grid size-8 place-items-center rounded-full bg-amber-400/15 text-amber-300">
+                <Check className="size-4" />
+              </span>
+              <span>
+                <strong className="text-white/80">{validCount}</strong> ready question
+                {validCount === 1 ? "" : "s"}
+              </span>
+            </div>
+            <Button
+              onClick={create}
+              disabled={submitting || validCount === 0}
+              className="h-12 w-full rounded-xl bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 text-sm font-bold text-black hover:from-amber-300 hover:via-orange-300 hover:to-rose-300 disabled:opacity-40 sm:ml-auto sm:w-auto sm:min-w-64"
+            >
+              <Sparkles className="mr-2 size-4" /> Create my quiz &amp; get the code
+            </Button>
+          </div>
         </div>
       </div>
-    </main>
+    </AppScene>
   );
 }

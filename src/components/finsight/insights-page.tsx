@@ -18,9 +18,9 @@ interface InsightsPageProps {
 }
 
 const SEVERITY_CONFIG = {
-  info: { icon: HelpCircle, color: "border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300", label: "Informational" },
-  warning: { icon: AlertCircle, color: "border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300", label: "Attention Needed" },
-  critical: { icon: Shield, color: "border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-300", label: "Critical" },
+  info: { icon: HelpCircle, color: "border-blue-400/20 bg-blue-400/10 text-blue-200", label: "Informational" },
+  warning: { icon: AlertCircle, color: "border-amber-400/20 bg-amber-400/10 text-amber-200", label: "Attention Needed" },
+  critical: { icon: Shield, color: "border-rose-400/20 bg-rose-400/10 text-rose-200", label: "Critical" },
 };
 
 const TYPE_ICONS: Record<string, typeof AlertCircle | typeof CheckCircle | typeof HelpCircle | typeof TrendingUp | typeof TrendingDown | typeof Lightbulb | typeof Target | typeof Shield> = {
@@ -40,8 +40,9 @@ export function InsightsPage({ statement }: InsightsPageProps) {
     return (
       <div className="mx-auto max-w-7xl space-y-8">
         <div>
-          <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight">Insights</h1>
-          <p className="mt-1 text-muted-foreground">Patterns and anomalies detected in your financial data.</p>
+          <p className="eyebrow">FinSight · Patterns</p>
+          <h1 className="mt-3 font-display text-3xl font-bold tracking-tight md:text-5xl">Insights</h1>
+          <p className="mt-2 text-sm text-white/50">Patterns and anomalies detected in your financial data.</p>
         </div>
         <div className="glass rounded-3xl p-12 text-center">
           <HelpCircle className="mx-auto size-16 text-muted-foreground/50" />
@@ -67,8 +68,9 @@ export function InsightsPage({ statement }: InsightsPageProps) {
   return (
     <div className="mx-auto max-w-7xl space-y-8">
       <div>
-        <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight">Insights</h1>
-        <p className="mt-1 text-muted-foreground">
+        <p className="eyebrow">FinSight · Patterns</p>
+        <h1 className="mt-3 font-display text-3xl font-bold tracking-tight md:text-5xl">Insights</h1>
+        <p className="mt-2 text-sm text-white/50">
           {insights.length} pattern{insights.length !== 1 ? "s" : ""} detected —{" "}
           {insights.filter(i => i.severity === "critical").length} critical,{" "}
           {insights.filter(i => i.severity === "warning").length} warning,{" "}
@@ -137,10 +139,10 @@ function InsightCard({
           
           {insight.recommendation && (
             <details className="mt-3 group">
-              <summary className="flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400 cursor-pointer list-none">
+              <summary className="flex items-center gap-1.5 text-xs font-medium text-emerald-300 cursor-pointer list-none">
                 <Lightbulb className="size-3.5" /> What you can do
               </summary>
-              <p className="mt-2 text-sm text-emerald-700 dark:text-emerald-300 leading-relaxed">{insight.recommendation}</p>
+              <p className="mt-2 text-sm text-emerald-200 leading-relaxed">{insight.recommendation}</p>
             </details>
           )}
 
@@ -148,7 +150,7 @@ function InsightCard({
             <span className="flex items-center gap-1">
               <Target className="size-3.5" /> Confidence: {confidence.toFixed(0)}%
             </span>
-            <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/5">
+            <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.04]">
               {insight.type.replace(/_/g, " ")}
             </span>
           </div>

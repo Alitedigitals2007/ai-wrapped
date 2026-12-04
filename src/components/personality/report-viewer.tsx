@@ -9,7 +9,6 @@ import { toast } from "sonner";
 import type { PersonalityReport } from "@/lib/personality/types";
 import { CardShell, CardLabel } from "@/components/wrapped/cards";
 import { Button } from "@/components/ui/button";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
 import {
   Dialog,
   DialogContent,
@@ -492,14 +491,15 @@ export default function ReportViewer({ code, name, report, engine }: Props) {
   return (
     <main className="relative flex-1 min-h-screen flex flex-col overflow-hidden">
       <div className="pointer-events-none fixed inset-0 -z-10">
-        <div className="absolute top-0 left-1/4 size-[30rem] rounded-full bg-teal-400/30 dark:bg-teal-600/20 blur-[130px] animate-float-slow" />
-        <div className="absolute bottom-0 right-0 size-[26rem] rounded-full bg-emerald-400/25 dark:bg-emerald-600/20 blur-[130px] animate-float-slower" />
+        <div className="absolute top-0 left-1/4 size-[30rem] rounded-full bg-teal-500/20 blur-[130px] animate-float-slow" />
+        <div className="absolute bottom-0 right-0 size-[26rem] rounded-full bg-emerald-500/15 blur-[130px] animate-float-slower" />
+        <div className="absolute inset-0 bg-grid opacity-40" />
       </div>
 
       <header className="fixed top-0 inset-x-0 z-40 px-4 pt-4">
-        <div className="mx-auto max-w-5xl glass rounded-full px-4 py-2.5 flex items-center justify-between gap-3">
-          <Link href="/" className="flex items-center gap-2 font-display font-bold text-sm shrink-0">
-            🧠 Personality Report
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 rounded-full border border-white/10 bg-black/40 px-4 py-2.5 shadow-2xl shadow-black/30 backdrop-blur-2xl">
+          <Link href="/" className="flex items-center gap-2 font-display text-sm font-bold shrink-0">
+            <span className="text-teal-300">✦</span> Personality Report
           </Link>
           <div className="hidden sm:flex flex-1 justify-center gap-1.5">
             {CARD_TITLES.map((t, i) => (
@@ -510,17 +510,16 @@ export default function ReportViewer({ code, name, report, engine }: Props) {
                 className={cn(
                   "h-1.5 rounded-full transition-all",
                   i === index
-                    ? "w-6 bg-gradient-to-r from-teal-500 to-emerald-500 dark:from-teal-400 dark:to-emerald-400"
-                    : "w-2 bg-black/15 dark:bg-white/15 hover:bg-black/30 dark:hover:bg-white/30"
+                    ? "w-6 bg-gradient-to-r from-teal-400 to-emerald-400"
+                    : "w-2 bg-white/15 hover:bg-white/30"
                 )}
               />
             ))}
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <span className="text-xs text-muted-foreground font-mono tabular-nums">
+            <span className="font-mono text-xs tabular-nums text-white/45">
               {index + 1}/{total}
             </span>
-            <ThemeToggle />
           </div>
         </div>
       </header>
@@ -559,7 +558,7 @@ export default function ReportViewer({ code, name, report, engine }: Props) {
 
         <div className="fixed bottom-0 inset-x-0 z-40">
           <div className="mx-auto max-w-3xl px-4 pb-5">
-            <div className="glass rounded-2xl p-3 flex items-center gap-2">
+            <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-black/50 p-3 backdrop-blur-2xl">
               <Button variant="ghost" size="icon" onClick={prev} disabled={index === 0} className="shrink-0">
                 <ChevronLeft className="size-5" />
               </Button>

@@ -63,21 +63,22 @@ export function SpendingPage({ statement }: SpendingPageProps) {
   return (
     <div className="mx-auto max-w-7xl space-y-8">
       <div>
-        <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight">Spending & Income</h1>
-        <p className="mt-1 text-muted-foreground">Where your money comes from and where it goes, broken down by category.</p>
+        <p className="eyebrow">FinSight · Categories</p>
+        <h1 className="mt-3 font-display text-3xl font-bold tracking-tight md:text-5xl">Spending & Income</h1>
+        <p className="mt-2 text-sm text-white/50">Where your money comes from and where it goes, broken down by category.</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="glass rounded-3xl p-5">
           <p className="text-sm text-muted-foreground">Total Inflow</p>
-          <p className="mt-1 font-display text-2xl md:text-3xl font-bold text-emerald-600 dark:text-emerald-400">
+          <p className="mt-1 font-display text-2xl md:text-3xl font-bold text-emerald-300">
             {formatCurrency(totalCredit)}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">{creditData.reduce((s, c) => s + c.count, 0)} transactions</p>
         </div>
         <div className="glass rounded-3xl p-5">
           <p className="text-sm text-muted-foreground">Total Outflow</p>
-          <p className="mt-1 font-display text-2xl md:text-3xl font-bold text-rose-600 dark:text-rose-400">
+          <p className="mt-1 font-display text-2xl md:text-3xl font-bold text-rose-300">
             {formatCurrency(totalDebit)}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">{debitData.reduce((s, c) => s + c.count, 0)} transactions</p>
@@ -198,10 +199,10 @@ export function SpendingPage({ statement }: SpendingPageProps) {
         <h2 className="font-semibold text-lg mb-4">All Categories Detail</h2>
         <div className="grid gap-4 lg:grid-cols-2">
           <div>
-            <h3 className="text-sm font-medium text-emerald-600 dark:text-emerald-400 mb-3">Income</h3>
+            <h3 className="text-sm font-medium text-emerald-300 mb-3">Income</h3>
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-black/10 dark:border-white/10">
+                <tr className="border-b border-white/10">
                   <th className="text-left py-2 px-3 font-medium text-muted-foreground">Category</th>
                   <th className="text-right py-2 px-3 font-medium text-muted-foreground">Amount</th>
                   <th className="text-right py-2 px-3 font-medium text-muted-foreground">%</th>
@@ -210,12 +211,12 @@ export function SpendingPage({ statement }: SpendingPageProps) {
               </thead>
               <tbody>
                 {creditData.map((cat, i) => (
-                  <tr key={i} className="border-b border-black/5 dark:border-white/5 last:border-0">
+                  <tr key={i} className="border-b border-white/[0.07] last:border-0">
                     <td className="py-2 px-3 flex items-center gap-2">
                       <span className="size-2 rounded-full" style={{ backgroundColor: CATEGORY_COLORS[i % CATEGORY_COLORS.length] }} />
                       {cat.category}
                     </td>
-                    <td className="py-2 px-3 text-right text-emerald-600 dark:text-emerald-400">{formatCurrency(cat.value)}</td>
+                    <td className="py-2 px-3 text-right text-emerald-300">{formatCurrency(cat.value)}</td>
                     <td className="py-2 px-3 text-right text-muted-foreground">{cat.percentage.toFixed(1)}%</td>
                     <td className="py-2 px-3 text-right text-muted-foreground">{cat.count}</td>
                   </tr>
@@ -224,10 +225,10 @@ export function SpendingPage({ statement }: SpendingPageProps) {
             </table>
           </div>
           <div>
-            <h3 className="text-sm font-medium text-rose-600 dark:text-rose-400 mb-3">Outflow</h3>
+            <h3 className="text-sm font-medium text-rose-300 mb-3">Outflow</h3>
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-black/10 dark:border-white/10">
+                <tr className="border-b border-white/10">
                   <th className="text-left py-2 px-3 font-medium text-muted-foreground">Category</th>
                   <th className="text-right py-2 px-3 font-medium text-muted-foreground">Amount</th>
                   <th className="text-right py-2 px-3 font-medium text-muted-foreground">%</th>
@@ -236,12 +237,12 @@ export function SpendingPage({ statement }: SpendingPageProps) {
               </thead>
               <tbody>
                 {debitData.map((cat, i) => (
-                  <tr key={i} className="border-b border-black/5 dark:border-white/5 last:border-0">
+                  <tr key={i} className="border-b border-white/[0.07] last:border-0">
                     <td className="py-2 px-3 flex items-center gap-2">
                       <span className="size-2 rounded-full" style={{ backgroundColor: CATEGORY_COLORS[i % CATEGORY_COLORS.length] }} />
                       {cat.category}
                     </td>
-                    <td className="py-2 px-3 text-right text-rose-600 dark:text-rose-400">{formatCurrency(cat.value)}</td>
+                    <td className="py-2 px-3 text-right text-rose-300">{formatCurrency(cat.value)}</td>
                     <td className="py-2 px-3 text-right text-muted-foreground">{cat.percentage.toFixed(1)}%</td>
                     <td className="py-2 px-3 text-right text-muted-foreground">{cat.count}</td>
                   </tr>
@@ -273,7 +274,7 @@ function CategoryRow({
       </div>
       <div className="flex-1 min-w-0">
         <p className="font-medium truncate">{category.category}</p>
-        <div className="h-1.5 bg-black/10 dark:bg-white/10 rounded-full overflow-hidden mt-1">
+        <div className="h-1.5 bg-white/10 rounded-full overflow-hidden mt-1">
           <div
             className="h-full rounded-full transition-all duration-1000"
             style={{ width: `${category.percentage}%`, backgroundColor: color }}

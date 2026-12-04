@@ -29,7 +29,14 @@ export default async function StatementLayout({
   return (
     <div className="min-h-screen">
       <StatementNav statement={statement} />
-      <main className="pt-20 pb-16 px-4">{children}</main>
+      <main className="relative overflow-hidden px-4 pb-20 pt-24">
+        <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+          <div className="absolute -top-40 left-1/2 h-[34rem] w-[34rem] -translate-x-1/2 rounded-full bg-emerald-500/15 blur-[150px] animate-pulse-glow" />
+          <div className="absolute -bottom-48 -right-32 h-[30rem] w-[30rem] rounded-full bg-teal-500/10 blur-[150px]" />
+          <div className="absolute inset-0 bg-grid opacity-50" />
+        </div>
+        {children}
+      </main>
     </div>
   );
 }

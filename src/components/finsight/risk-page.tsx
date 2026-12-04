@@ -47,9 +47,9 @@ const RISK_FACTORS = [
 ] as const;
 
 function getScoreConfig(score: number) {
-  if (score >= 70) return { color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-500/15", label: "Strong", icon: CheckCircle };
-  if (score >= 40) return { color: "text-amber-600 dark:text-amber-400", bg: "bg-amber-500/15", label: "Moderate", icon: AlertCircle };
-  return { color: "text-rose-600 dark:text-rose-400", bg: "bg-rose-500/15", label: "Weak", icon: AlertCircle };
+  if (score >= 70) return { color: "text-emerald-300", bg: "bg-emerald-500/15", bar: "#34d399", label: "Strong", icon: CheckCircle };
+  if (score >= 40) return { color: "text-amber-300", bg: "bg-amber-500/15", bar: "#fbbf24", label: "Moderate", icon: AlertCircle };
+  return { color: "text-rose-300", bg: "bg-rose-500/15", bar: "#fb7185", label: "Weak", icon: AlertCircle };
 }
 
 function calculateImprovements(statement: RiskPageProps["statement"]) {
@@ -138,8 +138,9 @@ export function RiskPage({ statement }: RiskPageProps) {
   return (
     <div className="mx-auto max-w-7xl space-y-8">
       <div>
-        <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight">Risk & Recommendations</h1>
-        <p className="mt-1 text-muted-foreground">
+        <p className="eyebrow">FinSight · Risk profile</p>
+        <h1 className="mt-3 font-display text-3xl font-bold tracking-tight md:text-5xl">Risk & Recommendations</h1>
+        <p className="mt-2 max-w-3xl text-sm text-white/50">
           Analytical risk assessment based on liquidity, spending patterns, consistency, and anomalies.
           This is not a credit score — it&apos;s a financial activity health indicator.
         </p>
@@ -150,7 +151,7 @@ export function RiskPage({ statement }: RiskPageProps) {
         <div className="mt-6 flex items-center gap-8">
           <div className="relative size-48 flex-shrink-0">
             <svg viewBox="0 0 120 120" className="size-full -rotate-90">
-              <circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" strokeWidth="8" className="text-muted-foreground/10 dark:text-white/5" />
+              <circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" strokeWidth="8" className="text-white/[0.06]" />
               <circle
                 cx="60"
                 cy="60"
@@ -163,12 +164,10 @@ export function RiskPage({ statement }: RiskPageProps) {
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="font-display text-5xl md:text-7xl font-bold" style={{ color: `var(--tw-text-opacity)` }}>
+              <span className="font-display text-5xl font-bold text-white md:text-7xl">
                 {Math.round(overallScore)}
               </span>
-              <span className="text-sm font-medium mt-1" style={{ color: `var(--tw-text-opacity)` }}>
-                /100
-              </span>
+              <span className="mt-1 text-sm font-medium text-white/45">/100</span>
             </div>
           </div>
           <div className="flex-1 min-w-0">
@@ -178,7 +177,7 @@ export function RiskPage({ statement }: RiskPageProps) {
             <p className="mt-2 text-sm text-muted-foreground">
               Financial Activity Health Score — an analytical indicator combining liquidity,
               spending concentration, cash-flow stability, transaction anomalies, and balance retention.
-              <strong className="text-foreground"> Not a regulated credit or banking score.</strong>
+              <strong className="text-white"> Not a regulated credit or banking score.</strong>
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
               {RISK_FACTORS.map((factor) => {
@@ -214,12 +213,12 @@ export function RiskPage({ statement }: RiskPageProps) {
                     <span className="text-xs font-medium text-muted-foreground">{factor.label}</span>
                     <span className={cn("font-bold text-lg", config.color)}>{Math.round(score)}</span>
                   </div>
-                  <div className="mt-2 h-2 bg-black/10 dark:bg-white/10 rounded-full overflow-hidden">
+                  <div className="mt-2 h-2 bg-white/10 rounded-full overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all duration-1000"
                       style={{
                         width: `${score}%`,
-                        backgroundColor: config.color.replace("text-", "").replace("dark:text-", ""),
+                        backgroundColor: config.bar,
                       }}
                     />
                   </div>
@@ -240,9 +239,9 @@ export function RiskPage({ statement }: RiskPageProps) {
           <div className="mt-4 space-y-3">
             {improvements.length > 0 ? (
               improvements.map((item, i) => (
-                <div key={i} className="flex items-start gap-3 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800">
+                <div key={i} className="flex items-start gap-3 p-3 rounded-xl bg-emerald-400/10 border border-emerald-400/20">
                   <CheckCircle className="size-5 text-emerald-500 shrink-0 mt-0.5" />
-                  <p className="text-sm text-emerald-700 dark:text-emerald-300">{item}</p>
+                  <p className="text-sm text-emerald-200">{item}</p>
                 </div>
               ))
             ) : (
@@ -259,9 +258,9 @@ export function RiskPage({ statement }: RiskPageProps) {
           <div className="mt-4 space-y-3">
             {concerns.length > 0 ? (
               concerns.map((item, i) => (
-                <div key={i} className="flex items-start gap-3 p-3 rounded-xl bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800">
+                <div key={i} className="flex items-start gap-3 p-3 rounded-xl bg-rose-400/10 border border-rose-400/20">
                   <AlertCircle className="size-5 text-rose-500 shrink-0 mt-0.5" />
-                  <p className="text-sm text-rose-700 dark:text-rose-300">{item}</p>
+                  <p className="text-sm text-rose-200">{item}</p>
                 </div>
               ))
             ) : (
@@ -278,9 +277,9 @@ export function RiskPage({ statement }: RiskPageProps) {
         </div>
         <div className="mt-4 space-y-3">
           {recommendations.map((item, i) => (
-            <div key={i} className="flex items-start gap-3 p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
+            <div key={i} className="flex items-start gap-3 p-3 rounded-xl bg-amber-400/10 border border-amber-400/20">
               <Lightbulb className="size-5 text-amber-500 shrink-0 mt-0.5" />
-              <p className="text-sm text-amber-700 dark:text-amber-300">{item}</p>
+              <p className="text-sm text-amber-200">{item}</p>
             </div>
           ))}
         </div>

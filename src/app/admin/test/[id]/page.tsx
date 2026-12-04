@@ -6,7 +6,6 @@ import { useParams, useRouter } from "next/navigation";
 import type { PersonalityReport } from "@/lib/personality/types";
 import type { DimensionScores } from "@/lib/personality/dimensions";
 import { Button } from "@/components/ui/button";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -48,7 +47,7 @@ function Section({
 
 function KV({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-xl border border-black/10 bg-black/[0.03] p-3.5 dark:border-white/5 dark:bg-white/[0.03]">
+    <div className="rounded-xl border border-white/[0.07] bg-white/[0.03] p-3.5">
       <div className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</div>
       <div className="mt-1 font-medium text-sm leading-snug">{value || "—"}</div>
     </div>
@@ -118,19 +117,19 @@ export default function AdminTestDetails() {
   return (
     <main className="relative flex-1 min-h-screen px-4 pt-8 pb-16">
       <div className="pointer-events-none fixed inset-0 -z-10">
-        <div className="absolute -top-32 right-0 size-96 rounded-full bg-teal-400/30 dark:bg-teal-600/15 blur-[120px]" />
+        <div className="absolute -top-32 right-0 size-96 rounded-full bg-teal-500/20 blur-[120px] animate-pulse-glow" />
+        <div className="absolute inset-0 bg-grid opacity-60" />
       </div>
 
       <div className="mx-auto max-w-4xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <Link
             href="/admin"
-            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+            className="inline-flex items-center gap-2 text-sm text-white/50 hover:text-white transition-colors"
           >
             <ArrowLeft className="size-4" /> Dashboard
           </Link>
           <div className="flex items-center gap-2">
-            <ThemeToggle />
             <Button variant="outline" size="sm" onClick={() => router.refresh()}>
               Refresh
             </Button>
@@ -142,7 +141,8 @@ export default function AdminTestDetails() {
             🧠
           </div>
           <div className="min-w-0">
-            <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight truncate">
+            <p className="eyebrow">Aura Admin · Personality report</p>
+            <h1 className="mt-2 font-display text-2xl font-bold tracking-tight truncate md:text-3xl">
               {data.name}
             </h1>
             <p className="text-sm text-muted-foreground">
@@ -168,11 +168,11 @@ export default function AdminTestDetails() {
           </div>
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{r.summary}</p>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground italic">
-            <span className="not-italic font-semibold text-foreground">Blind spot: </span>
+            <span className="not-italic font-semibold text-white">Blind spot: </span>
             {r.blindSpot}
           </p>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            <span className="font-semibold text-foreground">Fun fact: </span>
+            <span className="font-semibold text-white">Fun fact: </span>
             {r.funFact}
           </p>
         </Section>
@@ -182,14 +182,14 @@ export default function AdminTestDetails() {
             {Object.entries(scores)
               .filter(([, v]) => typeof v === "number")
               .map(([key, value]) => (
-                <div key={key} className="rounded-xl border border-black/10 bg-black/[0.03] p-3.5 dark:border-white/5 dark:bg-white/[0.03]">
+                <div key={key} className="rounded-xl border border-white/[0.07] bg-white/[0.03] p-3.5">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] uppercase tracking-wider text-muted-foreground capitalize">
                       {key.replace(/([A-Z])/g, " $1")}
                     </span>
                     <span className="font-bold tabular-nums">{value as number}</span>
                   </div>
-                  <div className="mt-2 h-1.5 rounded-full bg-black/10 overflow-hidden dark:bg-white/10">
+                  <div className="mt-2 h-1.5 rounded-full bg-white/10 overflow-hidden">
                     <div
                       className="h-full rounded-full bg-gradient-to-r from-teal-500 to-emerald-500"
                       style={{ width: `${value}%` }}
@@ -206,7 +206,7 @@ export default function AdminTestDetails() {
               <div className="text-[11px] uppercase tracking-wider text-muted-foreground mb-2">Strengths</div>
               <div className="flex flex-wrap gap-2">
                 {r.strengths.map((s) => (
-                  <span key={s} className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                  <span key={s} className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300">
                     {s}
                   </span>
                 ))}
@@ -216,7 +216,7 @@ export default function AdminTestDetails() {
               <div className="text-[11px] uppercase tracking-wider text-muted-foreground mb-2">Growth Areas</div>
               <div className="flex flex-wrap gap-2">
                 {r.growthAreas.map((s) => (
-                  <span key={s} className="rounded-full bg-black/5 px-3 py-1 text-xs font-semibold text-muted-foreground dark:bg-white/10">
+                  <span key={s} className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white/55">
                     {s}
                   </span>
                 ))}
@@ -237,7 +237,7 @@ export default function AdminTestDetails() {
         <Section title="🚀 Career Directions">
           <div className="flex flex-wrap gap-2">
             {r.careers.map((c) => (
-              <span key={c} className="rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
+              <span key={c} className="rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-300">
                 {c}
               </span>
             ))}
@@ -247,7 +247,7 @@ export default function AdminTestDetails() {
         <Section title="💬 Answers">
           <div className="space-y-3">
             {(data.answers ?? []).filter(Boolean).map((row) => (
-              <div key={row?.qid} className="rounded-xl border border-black/10 bg-black/[0.03] p-4 dark:border-white/5 dark:bg-white/[0.03]">
+              <div key={row?.qid} className="rounded-xl border border-white/[0.07] bg-white/[0.03] p-4">
                 <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
                   {row?.section} {row?.type === "open" && "· Open answer"}
                 </div>

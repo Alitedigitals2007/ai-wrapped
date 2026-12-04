@@ -58,24 +58,25 @@ export function CashFlowPage({ statement }: CashFlowPageProps) {
   }));
 
   const summaryCards = [
-    { label: "Avg Monthly Inflow", value: formatCurrency(avgInflow), color: "text-emerald-600 dark:text-emerald-400" },
-    { label: "Avg Monthly Outflow", value: formatCurrency(avgOutflow), color: "text-rose-600 dark:text-rose-400" },
-    { label: "Net Cash Flow", value: formatCurrency(netFlow), color: netFlow >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400" },
+    { label: "Avg Monthly Inflow", value: formatCurrency(avgInflow), color: "text-emerald-300" },
+    { label: "Avg Monthly Outflow", value: formatCurrency(avgOutflow), color: "text-rose-300" },
+    { label: "Net Cash Flow", value: formatCurrency(netFlow), color: netFlow >= 0 ? "text-emerald-300" : "text-rose-300" },
     { label: "Months Analyzed", value: monthly.length.toString(), color: "text-muted-foreground" },
   ];
 
   return (
     <div className="mx-auto max-w-7xl space-y-8">
       <div>
-        <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight">Cash Flow</h1>
-        <p className="mt-1 text-muted-foreground">Monthly money in, money out, and net flow over the statement period.</p>
+        <p className="eyebrow">FinSight · Cash flow</p>
+        <h1 className="mt-3 font-display text-3xl font-bold tracking-tight md:text-5xl">Cash Flow</h1>
+        <p className="mt-2 text-sm text-white/50">Monthly money in, money out, and net flow over the statement period.</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {summaryCards.map((card, i) => (
           <div key={i} className="glass rounded-3xl p-5">
-            <p className="text-sm text-muted-foreground">{card.label}</p>
-            <p className="mt-1 font-display text-2xl md:text-3xl font-bold" style={{ color: `var(--tw-text-opacity)` }}>
+            <p className="text-sm text-white/45">{card.label}</p>
+            <p className={cn("mt-1 font-display text-2xl font-bold md:text-3xl", card.color)}>
               {card.value}
             </p>
           </div>
@@ -185,7 +186,7 @@ export function CashFlowPage({ statement }: CashFlowPageProps) {
         <h2 className="font-semibold text-lg mb-4">Monthly Breakdown</h2>
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-black/10 dark:border-white/10">
+            <tr className="border-b border-white/10">
               <th className="text-left py-3 px-4 font-medium text-muted-foreground">Month</th>
               <th className="text-right py-3 px-4 font-medium text-muted-foreground">Money In</th>
               <th className="text-right py-3 px-4 font-medium text-muted-foreground">Money Out</th>
@@ -196,11 +197,11 @@ export function CashFlowPage({ statement }: CashFlowPageProps) {
           </thead>
           <tbody>
             {chartData.map((row, i) => (
-              <tr key={i} className="border-b border-black/5 dark:border-white/5 last:border-0 hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
+              <tr key={i} className="border-b border-white/[0.07] last:border-0 hover:bg-white/[0.05] transition-colors">
                 <td className="py-3 px-4 font-medium">{row.month}</td>
-                <td className="py-3 px-4 text-right text-emerald-600 dark:text-emerald-400">{formatCurrency(row.moneyIn)}</td>
-                <td className="py-3 px-4 text-right text-rose-600 dark:text-rose-400">{formatCurrency(row.moneyOut)}</td>
-                <td className={cn("py-3 px-4 text-right font-medium", row.netFlow >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")}>
+                <td className="py-3 px-4 text-right text-emerald-300">{formatCurrency(row.moneyIn)}</td>
+                <td className="py-3 px-4 text-right text-rose-300">{formatCurrency(row.moneyOut)}</td>
+                <td className={cn("py-3 px-4 text-right font-medium", row.netFlow >= 0 ? "text-emerald-300" : "text-rose-300")}>
                   {row.netFlow >= 0 ? "+" : ""}{formatCurrency(row.netFlow)}
                 </td>
                 <td className="py-3 px-4 text-right text-muted-foreground">{row.transactions.toLocaleString()}</td>

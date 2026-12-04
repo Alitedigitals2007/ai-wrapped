@@ -56,9 +56,9 @@ function getPeriodText(start?: Date | null, end?: Date | null): string {
 }
 
 function getHealthLabel(score: number): { label: string; color: string; icon: typeof CheckCircle | typeof AlertCircle | typeof Minus } {
-  if (score >= 75) return { label: "Healthy", color: "text-emerald-600 dark:text-emerald-400", icon: CheckCircle };
-  if (score >= 50) return { label: "Moderate attention required", color: "text-amber-600 dark:text-amber-400", icon: AlertCircle };
-  return { label: "Significant attention required", color: "text-rose-600 dark:text-rose-400", icon: AlertCircle };
+  if (score >= 75) return { label: "Healthy", color: "text-emerald-300", icon: CheckCircle };
+  if (score >= 50) return { label: "Moderate attention required", color: "text-amber-300", icon: AlertCircle };
+  return { label: "Significant attention required", color: "text-rose-300", icon: AlertCircle };
 }
 
 function TrendIcon({ change }: { change: number }) {
@@ -94,10 +94,11 @@ export function ExecutiveDashboard({ statement }: ExecutiveDashboardProps) {
     <div className="mx-auto max-w-7xl space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight">
+          <p className="eyebrow">FinSight · Statement analysis</p>
+          <h1 className="mt-3 font-display text-3xl font-bold tracking-tight md:text-5xl">
             {statement.accountName || "Financial Statement"}
           </h1>
-          <p className="mt-1 text-muted-foreground">
+          <p className="mt-2 text-sm text-white/50">
             {getPeriodText(statement.periodStart, statement.periodEnd)} ·{" "}
             {statement.accountNumberMasked && `Account ending in ${statement.accountNumberMasked}`}
           </p>
@@ -105,13 +106,13 @@ export function ExecutiveDashboard({ statement }: ExecutiveDashboardProps) {
         <div className="flex flex-wrap gap-3">
           <Link
             href="/finsight/upload"
-            className="inline-flex items-center gap-2 rounded-full border border-border/70 text-muted-foreground hover:text-foreground px-4 py-2 transition-colors"
+            className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-sm font-medium text-white/60 transition-colors hover:border-white/25 hover:bg-white/10 hover:text-white"
           >
             <ArrowLeft className="size-4" /> New Analysis
           </Link>
           <Link
             href={`/api/finsight/report/${statement.id}`}
-            className="inline-flex items-center gap-2 rounded-full border border-border/70 text-muted-foreground hover:text-foreground px-4 py-2 transition-colors"
+            className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-sm font-medium text-white/60 transition-colors hover:border-white/25 hover:bg-white/10 hover:text-white"
           >
             <Download className="size-4" /> Download PDF
           </Link>
@@ -166,7 +167,7 @@ export function ExecutiveDashboard({ statement }: ExecutiveDashboardProps) {
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="8"
-                  className="text-muted-foreground/10 dark:text-white/5"
+                  className="text-white/[0.06]"
                 />
                 <motion.circle
                   cx="60"
@@ -186,12 +187,10 @@ export function ExecutiveDashboard({ statement }: ExecutiveDashboardProps) {
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="font-display text-5xl md:text-7xl font-bold" style={{ color: `var(--tw-text-opacity)` }}>
+                <span className="font-display text-5xl font-bold text-white md:text-7xl">
                   {Math.round(overallScore)}
                 </span>
-                <span className="text-sm font-medium mt-1" style={{ color: `var(--tw-text-opacity)` }}>
-                  /100
-                </span>
+                <span className="mt-1 text-sm font-medium text-white/45">/100</span>
               </div>
             </div>
             <div className="flex-1 min-w-0">
@@ -289,7 +288,7 @@ export function ExecutiveDashboard({ statement }: ExecutiveDashboardProps) {
           <h2 className="font-semibold text-lg">Top Insights</h2>
           <Link
             href={`/finsight/${statement.id}/insights`}
-            className="text-sm font-medium text-emerald-600 dark:text-emerald-400 hover:underline"
+            className="text-sm font-medium text-emerald-300 hover:underline"
           >
             View all →
           </Link>
@@ -325,14 +324,14 @@ function SummaryCard({
   trendLabel?: string;
 }) {
   return (
-    <div className="glass rounded-3xl p-5 hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
+    <div className="glass rounded-3xl p-5 hover:bg-white/[0.05] transition-colors">
       <div className="flex items-start justify-between">
         <div>
           <p className="text-sm text-muted-foreground">{title}</p>
           <p className="mt-1 font-display text-2xl md:text-3xl font-bold">{value}</p>
           <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p>
         </div>
-        <div className="size-12 grid place-items-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+        <div className="grid size-12 place-items-center rounded-xl border border-white/10 bg-white/[0.06]">
           {icon}
         </div>
       </div>
@@ -341,8 +340,8 @@ function SummaryCard({
           <TrendIcon change={trend} />
           <span className={cn(
             "font-medium",
-            trend > 1 ? "text-emerald-600 dark:text-emerald-400" :
-            trend < -1 ? "text-rose-600 dark:text-rose-400" :
+            trend > 1 ? "text-emerald-300" :
+            trend < -1 ? "text-rose-300" :
             "text-muted-foreground"
           )}>
             {trend > 0 ? "+" : ""}{trend.toFixed(1)}%
@@ -355,14 +354,14 @@ function SummaryCard({
 }
 
 function RiskFactor({ label, score, description }: { label: string; score: number; description: string }) {
-  const color = score >= 70 ? "text-emerald-600 dark:text-emerald-400" : score >= 40 ? "text-amber-600 dark:text-amber-400" : "text-rose-600 dark:text-rose-400";
+  const color = score >= 70 ? "text-emerald-300" : score >= 40 ? "text-amber-300" : "text-rose-300";
   return (
     <div className="glass rounded-xl p-3">
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium text-muted-foreground">{label}</span>
         <span className={cn("font-bold text-sm", color)}>{Math.round(score)}</span>
       </div>
-      <div className="mt-1 h-1.5 bg-black/10 dark:bg-white/10 rounded-full overflow-hidden">
+      <div className="mt-1 h-1.5 bg-white/10 rounded-full overflow-hidden">
         <div
           className="h-full rounded-full transition-all duration-1000"
           style={{
@@ -378,7 +377,7 @@ function RiskFactor({ label, score, description }: { label: string; score: numbe
 
 function QuickStat({ label, value, help }: { label: string; value: string | number; help: string }) {
   return (
-    <div className="flex items-center justify-between py-2 border-b border-black/5 dark:border-white/5 last:border-0" title={help}>
+    <div className="flex items-center justify-between py-2 border-b border-white/[0.07] last:border-0" title={help}>
       <span className="text-muted-foreground">{label}</span>
       <span className="font-medium text-right max-w-[60%] truncate">{value}</span>
     </div>
@@ -387,9 +386,9 @@ function QuickStat({ label, value, help }: { label: string; value: string | numb
 
 function InsightCard({ insight }: { insight: ExecutiveDashboardProps["statement"]["insights"][0] }) {
   const severityColors = {
-    info: "border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300",
-    warning: "border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300",
-    critical: "border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-300",
+    info: "border-blue-400/20 bg-blue-400/10 text-blue-200",
+    warning: "border-amber-400/20 bg-amber-400/10 text-amber-200",
+    critical: "border-rose-400/20 bg-rose-400/10 text-rose-200",
   };
   const severityIcons = {
     info: HelpCircle,

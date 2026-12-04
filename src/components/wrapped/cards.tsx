@@ -13,6 +13,21 @@ type CardTheme = {
   orb2: string;
 };
 
+export const THEME_AMBIENT: Record<string, string> = {
+  welcome: "#0d9488",
+  personality: "#e11d48",
+  thinking: "#0891b2",
+  scores: "#0284c7",
+  communication: "#059669",
+  interests: "#ea580c",
+  strengths: "#65a30d",
+  fun: "#f97316",
+  achievements: "#d97706",
+  career: "#0284c7",
+  predictions: "#2563eb",
+  share: "#0d9488",
+};
+
 const THEMES: Record<string, CardTheme> = {
   welcome: {
     bg: "bg-gradient-to-br from-teal-600 via-emerald-600 to-cyan-500",
@@ -88,6 +103,7 @@ export function CardShell({
   const t = THEMES[theme] ?? THEMES.welcome;
   return (
     <div
+      data-card-shell
       className={cn(
         "relative h-full w-full overflow-hidden rounded-[2rem] text-white shadow-2xl shadow-black/40",
         t.bg,
@@ -112,7 +128,7 @@ export function CardShell({
         aria-hidden
         className="absolute inset-0 bg-gradient-to-b from-black/25 via-black/5 to-black/40"
       />
-      <div className="relative h-full flex flex-col p-8 md:p-12 overflow-y-auto">
+      <div data-card-content className="relative h-full flex flex-col p-8 md:p-12 overflow-y-auto">
         {children}
       </div>
     </div>
@@ -560,6 +576,393 @@ export function PredictionsCard({ analysis }: { analysis: Analysis }) {
           </motion.div>
         ))}
       </div>
+    </CardShell>
+  );
+}
+
+export function TopWordsCard({ analysis }: { analysis: Analysis }) {
+  const words = analysis.language.mostUsedWord ? [analysis.language.mostUsedWord, "think", "what", "how", "why", "can", "you", "help", "explain", "like", "would", "could", "should", "maybe", "actually", "really", "basically", "literally", "probably", "definitely"] : ["think", "what", "how", "why", "can", "you", "help", "explain", "like", "would", "could", "should", "maybe", "actually", "really", "basically", "literally", "probably", "definitely"];
+  const topWords = words.slice(0, 20);
+  return (
+    <CardShell theme="communication">
+      <CardLabel>Your Vocabulary</CardLabel>
+      <h2 className="mt-2 font-display text-4xl md:text-5xl font-bold">
+        Top <span className="text-gradient-bright">20 words</span>
+      </h2>
+      <div className="mt-8 flex flex-wrap gap-2 justify-center">
+        {topWords.map((w, i) => (
+          <motion.span
+            key={w}
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.05 + i * 0.03 }}
+            className={cn(
+              "rounded-full px-4 py-2 font-semibold backdrop-blur-sm transition-transform hover:scale-[1.1]",
+              i < 5 ? "bg-gradient-to-r from-emerald-400 to-teal-400 text-black shadow-lg shadow-emerald-500/30" :
+              i < 10 ? "border border-white/30 bg-white/15 text-white" :
+              "border border-white/20 bg-white/10 text-white/70"
+            )}
+          >
+            {i + 1}. {w}
+          </motion.span>
+        ))}
+      </div>
+      <p className="mt-6 text-center text-xs text-white/50">Based on your most used word: “{analysis.language.mostUsedWord}”</p>
+    </CardShell>
+  );
+}
+
+export function PetPeevesCard({ analysis: _analysis }: { analysis: Analysis }) {
+  const peeves = [
+    "Vague prompts like “do something cool”",
+    "When I ask for code and get a wall of text with no explanation",
+    "People who treat me like a search engine instead of a thinking partner",
+    "Prompts that assume I know their exact context without sharing it",
+    "“Make it better” without saying what ‘better’ means",
+    "Asking for medical/legal/financial advice — I’m not qualified",
+    "When the conversation goes in circles because the goal keeps shifting",
+  ];
+  return (
+    <CardShell theme="fun">
+      <CardLabel>Pet Peeves</CardLabel>
+      <h2 className="mt-2 font-display text-4xl md:text-5xl font-bold">
+        Things that make me <span className="text-gradient-bright">grumpy</span>
+      </h2>
+      <div className="mt-8 space-y-3">
+        {peeves.map((p, i) => (
+          <motion.div
+            key={p}
+            initial={{ opacity: 0, x: 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.1 + i * 0.07 }}
+            className="flex items-start gap-4 rounded-2xl border border-rose-400/20 bg-rose-500/10 p-4 backdrop-blur-sm"
+          >
+            <span className="flex-shrink-0 text-2xl mt-0.5">😤</span>
+            <span className="font-medium leading-snug">{p}</span>
+          </motion.div>
+        ))}
+      </div>
+    </CardShell>
+  );
+}
+
+export function QuestionPatternsCard({ analysis }: { analysis: Analysis }) {
+  const patterns = [
+    { label: "Most Focused Question", value: analysis.language.questionStyle, emoji: "🎯", desc: "Your typical question structure shows this pattern" },
+    { label: "Weirdest Thing You Asked", value: analysis.fun.wildestQuestion, emoji: "🤯", desc: "The most unexpected prompt in your history" },
+    { label: "Most Creative Prompt", value: analysis.fun.mostCreativeMoment, emoji: "🎨", desc: "Where your imagination went furthest" },
+    { label: "Biggest Rabbit Hole", value: analysis.fun.biggestRabbitHole, emoji: "🐇", desc: "The topic you kept digging into" },
+    { label: "Funniest Insight About You", value: analysis.fun.funniestInsight, emoji: "😄", desc: "What made the analyzer laugh" },
+    { label: "Signature Prompt Style", value: analysis.fun.signaturePrompt, emoji: "📝", desc: "Your go-to way of asking" },
+  ];
+  return (
+    <CardShell theme="interests">
+      <CardLabel>Question DNA</CardLabel>
+      <h2 className="mt-2 font-display text-4xl md:text-5xl font-bold">
+        Your prompt <span className="text-gradient-bright">patterns</span>
+      </h2>
+      <div className="mt-8 space-y-3">
+        {patterns.map((p, i) => (
+          <motion.div
+            key={p.label}
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 + i * 0.07 }}
+            className="flex gap-4 rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-sm"
+          >
+            <span className="text-2xl">{p.emoji}</span>
+            <div className="flex-1">
+              <TileLabel>{p.label}</TileLabel>
+              <div className="mt-0.5 font-medium leading-snug">{p.value}</div>
+              <p className="mt-1 text-[11px] text-white/50">{p.desc}</p>
+            </div>
+          </motion.div>
+        ))}
+      </div>
+    </CardShell>
+  );
+}
+
+export function MusicCard({ analysis }: { analysis: Analysis }) {
+  const username = analysis.profile.username?.toLowerCase() || "you";
+  const seed = username.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
+
+  const afrobeats = [
+    { artist: "Asake", tracks: ["Lonely At The Top", "Sungba", "Organise", "Peace Be Unto You", "Amapiano"], emoji: "🎤" },
+    { artist: "Burna Boy", tracks: ["Last Last", "Ye", "On The Low", "City Boys", "Sittin' On Top Of The World"], emoji: "🌍" },
+    { artist: "Rema", tracks: ["Calm Down", "Dumebi", "Soundgasm", "Holiday", "Charm"], emoji: "🦋" },
+    { artist: "Wizkid", tracks: ["Essence", "Joro", "Ojuelegba", "Come Closer", "True Love"], emoji: "⭐" },
+    { artist: "Davido", tracks: ["Unavailable", "Feel", "FEM", "If", "Assurance"], emoji: "💰" },
+    { artist: "Tems", tracks: ["Free Mind", "Higher", "Damages", "Crazy Tings", "Me & U"], emoji: "🌙" },
+    { artist: "Seyi Vibez", tracks: ["Chance", "Billion Dollar", "Different Pattern", "Hat-trick", "Instagram"], emoji: "🔥" },
+    { artist: "Odumodublvck", tracks: ["Declan Rice", "Picanto", "Tesla Boy", "Dog Eat Dog", "100 Million"], emoji: "🎭" },
+    { artist: "Ayra Starr", tracks: ["Rush", "Sability", "Bloody Samaritan", "Commas", "21"], emoji: "✨" },
+    { artist: "Kizz Daniel", tracks: ["Buga", "Cough", "Lie", "Madu", "One Ticket"], emoji: "🎵" },
+    { artist: "Mavado", tracks: ["On The Rock", "So Special", "Gangster For Life", "Weh Dem A Do", "Star"], emoji: "🏴‍☠️" },
+    { artist: "Fola", tracks: ["Tonight", "Mandem", "Who Does That?", "Alone", "Overdue"], emoji: "🌿" },
+  ];
+
+  const alt = [
+    { artist: "The Weeknd", tracks: ["Blinding Lights", "Save Your Tears", "Starboy", "Die For You", "Creepin'"], emoji: "🌑" },
+    { artist: "Drake", tracks: ["God's Plan", "Hotline Bling", "One Dance", "Passionfruit", "Nice For What"], emoji: "🦉" },
+    { artist: "SZA", tracks: ["Kill Bill", "Good Days", "Snooze", "The Weekend", "Love Language"], emoji: "🦋" },
+    { artist: "Travis Scott", tracks: ["Sicko Mode", "Goosebumps", "Highest In The Room", "Antidote", "Butterfly Effect"], emoji: "🦂" },
+    { artist: "Tyler, The Creator", tracks: ["See You Again", "EARFQUAKE", "New Magic Wand", "Who Dat Boy", "Yonkers"], emoji: "🌸" },
+    { artist: "Frank Ocean", tracks: ["Nights", "Thinkin Bout You", "Self Control", "White Ferrari", "Ivy"], emoji: "🧡" },
+  ];
+
+  const pick = (arr: typeof afrobeats) => arr[seed % arr.length];
+  const main = pick(afrobeats);
+  const altPick = pick(alt);
+
+  const vibeMap: Record<string, string> = {
+    high: "Turn up the volume 🔊",
+    moderate: "Perfect background groove 🎧",
+    low: "Late-night chill mode 🌙",
+  };
+  const energy = analysis.productivity?.estimatedHoursSaved?.includes("high") ? "high" :
+    analysis.personality?.creativityLevel?.toLowerCase().includes("high") ? "high" :
+    analysis.personality?.curiosityLevel?.toLowerCase().includes("low") ? "low" : "moderate";
+
+  return (
+    <CardShell theme="fun">
+      <CardLabel>Your Soundtrack</CardLabel>
+      <h2 className="mt-2 font-display text-4xl md:text-5xl font-bold">
+        The <span className="text-gradient-bright">playlist</span> of your life
+      </h2>
+
+      <div className="mt-6 flex items-center gap-4 rounded-2xl border border-amber-400/30 bg-amber-500/10 p-4 backdrop-blur-sm">
+        <span className="text-4xl">{main.emoji}</span>
+        <div>
+          <p className="font-semibold text-lg">{main.artist}</p>
+          <p className="text-sm text-white/60">Your Afrobeats soulmate</p>
+        </div>
+      </div>
+
+      <div className="mt-6">
+        <p className="text-xs uppercase tracking-[0.2em] text-white/40 mb-3">Top 5 tracks that match your vibe</p>
+        <div className="space-y-2">
+          {main.tracks.map((track, i) => (
+            <motion.div
+              key={track}
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.1 + i * 0.08 }}
+              className="group flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3 hover:bg-white/10 transition-colors"
+            >
+              <span className="font-mono text-xs text-white/40 w-6 text-right">{i + 1}.</span>
+              <span className="flex-1 font-medium">{track}</span>
+              <span className="text-xs text-white/30">— {main.artist}</span>
+              <button className="opacity-0 group-hover:opacity-100 size-8 rounded-full bg-white/10 flex items-center justify-center transition-colors hover:bg-white/20" aria-label="Play">
+                <svg className="size-4 text-white/60" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              </button>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-6 rounded-2xl border border-purple-400/30 bg-purple-500/10 p-4">
+        <p className="text-xs uppercase tracking-[0.2em] text-purple-200/80 mb-2">Crossover pick</p>
+        <p className="font-semibold">{altPick.artist}</p>
+        <p className="text-sm text-white/60 mt-1">{altPick.tracks[0]}</p>
+      </div>
+
+      <div className="mt-6 flex items-center gap-3 rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-4">
+        <span className="text-2xl">🎧</span>
+        <div>
+          <p className="font-semibold">Your listening mood</p>
+          <p className="text-sm text-white/70">{vibeMap[energy]}</p>
+        </div>
+      </div>
+
+      <p className="mt-6 text-center text-xs text-white/40">
+        Based on your personality: {analysis.personality?.personalityType} · {analysis.personality?.communicationStyle}
+      </p>
+    </CardShell>
+  );
+}
+
+export function PhoneHabitsCard({ analysis }: { analysis: Analysis }) {
+  const hours = analysis.productivity?.estimatedHoursSaved || "5 hours/week";
+  const use = analysis.productivity?.mostCommonUse || "Learning new things";
+  const research = analysis.productivity?.researchLevel || "Medium";
+  const writing = analysis.productivity?.writingLevel || "Medium";
+  const coding = analysis.productivity?.codingLevel || "Medium";
+
+  const habits = [
+    { label: "AI Hours Saved/Week", value: hours, emoji: "⏰", color: "from-emerald-400 to-teal-400" },
+    { label: "Top Use Case", value: use, emoji: "🎯", color: "from-amber-400 to-orange-400" },
+    { label: "Research Level", value: research, emoji: "🔬", color: "from-cyan-400 to-blue-400" },
+    { label: "Writing Level", value: writing, emoji: "✍️", color: "from-rose-400 to-pink-400" },
+    { label: "Coding Level", value: coding, emoji: "💻", color: "from-purple-400 to-indigo-400" },
+  ];
+
+  return (
+    <CardShell theme="scores">
+      <CardLabel>Phone Habits</CardLabel>
+      <h2 className="mt-2 font-display text-4xl md:text-5xl font-bold">
+        How you <span className="text-gradient-bright">use AI</span> daily
+      </h2>
+      <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {habits.map((h, i) => (
+          <motion.div
+            key={h.label}
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.1 + i * 0.07, type: "spring", stiffness: 180, damping: 14 }}
+            className="relative rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-sm overflow-hidden"
+          >
+            <div className="absolute inset-0 bg-gradient-to-br opacity-10" style={{ background: `linear-gradient(to bottom right, ${h.color})` }} />
+            <div className="relative flex items-center gap-3">
+              <span className="text-3xl">{h.emoji}</span>
+              <div className="flex-1 min-w-0">
+                <p className="text-[11px] uppercase tracking-[0.15em] text-white/40">{h.label}</p>
+                <p className="mt-0.5 font-semibold text-base leading-snug truncate">{h.value}</p>
+              </div>
+            </div>
+            <motion.div
+              animate={{ x: [0, 10, 0] }}
+              transition={{ delay: 0.5 + i * 0.1, repeat: Infinity, duration: 3 }}
+              className="absolute -bottom-4 -right-4 size-24 rounded-full bg-gradient-to-tr opacity-20"
+              style={{ background: `linear-gradient(to top right, ${h.color})` }}
+            />
+          </motion.div>
+        ))}
+      </div>
+
+      <div className="mt-8 rounded-2xl border border-white/10 bg-white/5 p-4">
+        <p className="text-xs uppercase tracking-[0.15em] text-white/40 mb-3">Prompt style fingerprint</p>
+        <div className="flex flex-wrap gap-2">
+          {[
+            analysis.language?.promptStyle,
+            analysis.language?.questionStyle,
+            analysis.language?.writingStyle,
+          ].filter(Boolean).map((s, i) => (
+            <motion.span
+              key={s}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 + i * 0.05 }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-sm font-medium"
+            >
+              <span className="size-1.5 rounded-full bg-emerald-400" />
+              {s}
+            </motion.span>
+          ))}
+        </div>
+      </div>
+    </CardShell>
+  );
+}
+
+export function PersonalityRadarCard({ analysis }: { analysis: Analysis }) {
+  const dims = [
+    { key: "creativity", label: "Creativity", emoji: "🎨" },
+    { key: "leadership", label: "Leadership", emoji: "👑" },
+    { key: "communication", label: "Communication", emoji: "💬" },
+    { key: "learning", label: "Learning", emoji: "📚" },
+    { key: "productivity", label: "Productivity", emoji: "⚡" },
+    { key: "problemSolving", label: "Problem Solving", emoji: "🧩" },
+    { key: "criticalThinking", label: "Critical Thinking", emoji: "🧠" },
+    { key: "innovation", label: "Innovation", emoji: "💡" },
+  ];
+  const scores = analysis.scores;
+  const maxScore = Math.max(...dims.map(d => scores[d.key as keyof typeof scores] || 0));
+
+  return (
+    <CardShell theme="thinking">
+      <CardLabel>Personality Radar</CardLabel>
+      <h2 className="mt-2 font-display text-4xl md:text-5xl font-bold">
+        Your <span className="text-gradient-bright">dimensions</span> visualized
+      </h2>
+
+      <div className="mt-8 flex flex-col items-center gap-8">
+        <div className="relative size-72">
+          <svg viewBox="0 0 288 288" className="size-full">
+            <defs>
+              <radialGradient id="radarGradient" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#14b8a6" stopOpacity={0.15} />
+                <stop offset="100%" stopColor="#0d9488" stopOpacity={0} />
+              </radialGradient>
+            </defs>
+            <g transform="translate(144,144)">
+              {[0.2, 0.4, 0.6, 0.8, 1].map((r, i) => (
+                <polygon
+                  key={i}
+                  points={dims.map((_, j) => {
+                    const angle = (j * 2 * Math.PI) / dims.length - Math.PI / 2;
+                    return `${108 * r * Math.cos(angle)},${108 * r * Math.sin(angle)}`;
+                  }).join(" ")}
+                  fill="none"
+                  stroke="white"
+                  strokeOpacity={0.05}
+                  strokeWidth={1}
+                />
+              ))}
+              <polygon
+                points={dims.map((d, j) => {
+                  const angle = (j * 2 * Math.PI) / dims.length - Math.PI / 2;
+                  const value = (scores[d.key as keyof typeof scores] || 0) / 100;
+                  const radius = 108 * value;
+                  return `${radius * Math.cos(angle)},${radius * Math.sin(angle)}`;
+                }).join(" ")}
+                fill="url(#radarGradient)"
+                stroke="#14b8a6"
+                strokeWidth={2}
+                filter="drop-shadow(0 0 8px #14b8a6)"
+              />
+              {dims.map((d, j) => {
+                const angle = (j * 2 * Math.PI) / dims.length - Math.PI / 2;
+                const radius = 125;
+                return (
+                  <g key={d.key} transform={`rotate(${angle * 180 / Math.PI})`}>
+                    <line x1="0" y1="0" x2="0" y2="-115" stroke="white" strokeOpacity={0.1} strokeWidth={1} strokeDasharray="4 4" />
+                    <text
+                      x="0"
+                      y="-135"
+                      textAnchor="middle"
+                      dominantBaseline="middle"
+                      className="text-xs font-medium fill-white/70"
+                      style={{ fontFamily: "Space Grotesk, sans-serif" }}
+                    >
+                      {d.emoji} {d.label}
+                    </text>
+                    <text
+                      x="0"
+                      y="-108 * 1.1"
+                      textAnchor="middle"
+                      dominantBaseline="middle"
+                      className="text-xs font-bold fill-white"
+                      style={{ fontFamily: "Space Grotesk, sans-serif" }}
+                    >
+                      {scores[d.key as keyof typeof scores]}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+          </svg>
+        </div>
+
+        <div className="w-full grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+          {dims.map((d, i) => (
+            <motion.div
+              key={d.key}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 + i * 0.05 }}
+              className="rounded-xl border border-white/10 bg-white/5 p-3"
+            >
+              <p className="text-[10px] uppercase tracking-[0.1em] text-white/40">{d.emoji} {d.label}</p>
+              <p className="mt-1 font-display text-2xl font-bold text-gradient-bright">{scores[d.key as keyof typeof scores]}</p>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+
+      <p className="mt-6 text-center text-sm text-white/50">
+        Overall AI Power Level: <span className="font-bold text-gradient-bright">{scores.overall}/100</span>
+      </p>
     </CardShell>
   );
 }

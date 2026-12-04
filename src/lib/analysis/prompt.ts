@@ -1,15 +1,20 @@
-export const AI_OPTIONS: { value: string; emoji: string; description: string }[] = [
-  { value: "ChatGPT", emoji: "🤖", description: "OpenAI's all-rounder" },
-  { value: "Gemini", emoji: "✨", description: "Google's multi-modal mind" },
-  { value: "Claude", emoji: "🧠", description: "Anthropic's thoughtful one" },
-  { value: "Grok", emoji: "🚀", description: "X's witty speedster" },
-  { value: "DeepSeek", emoji: "🔍", description: "The sharp open researcher" },
-  { value: "Perplexity", emoji: "🌐", description: "Answers with sources" },
-  { value: "Microsoft Copilot", emoji: "💼", description: "The workhorse" },
-  { value: "Meta AI", emoji: "♾️", description: "Social-first assistant" },
-  { value: "Qwen", emoji: "🧮", description: "Alibaba's all-rounder" },
-  { value: "Kimi", emoji: "🌙", description: "The long-context master" },
-  { value: "Mistral AI", emoji: "⚡", description: "Efficient and fast" },
+export const AI_OPTIONS: {
+  value: string;
+  emoji: string;
+  description: string;
+  url?: string;
+}[] = [
+  { value: "ChatGPT", emoji: "🤖", description: "OpenAI's all-rounder", url: "https://chatgpt.com/" },
+  { value: "Gemini", emoji: "✨", description: "Google's multi-modal mind", url: "https://gemini.google.com/app" },
+  { value: "Claude", emoji: "🧠", description: "Anthropic's thoughtful one", url: "https://claude.ai/new" },
+  { value: "Grok", emoji: "🚀", description: "X's witty speedster", url: "https://grok.com/" },
+  { value: "DeepSeek", emoji: "🔍", description: "The sharp open researcher", url: "https://chat.deepseek.com/" },
+  { value: "Perplexity", emoji: "🌐", description: "Answers with sources", url: "https://www.perplexity.ai/" },
+  { value: "Microsoft Copilot", emoji: "💼", description: "The workhorse", url: "https://copilot.microsoft.com/" },
+  { value: "Meta AI", emoji: "♾️", description: "Social-first assistant", url: "https://www.meta.ai/" },
+  { value: "Qwen", emoji: "🧮", description: "Alibaba's all-rounder", url: "https://chat.qwen.ai/" },
+  { value: "Kimi", emoji: "🌙", description: "The long-context master", url: "https://www.kimi.com/" },
+  { value: "Mistral AI", emoji: "⚡", description: "Efficient and fast", url: "https://chat.mistral.ai/" },
   { value: "Other", emoji: "➕", description: "Something else entirely" },
 ];
 

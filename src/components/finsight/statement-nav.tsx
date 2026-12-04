@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { Download, Plus, FileText, BarChart3, TrendingUp, AlertTriangle, Shield, ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/finsight/processor";
@@ -36,15 +35,17 @@ export function StatementNav({ statement }: StatementNavProps) {
   const balance = statement.closingBalance ?? 0;
 
   return (
-    <header className="fixed top-0 inset-x-0 z-50 border-b border-black/5 dark:border-white/10 bg-white/80 dark:bg-black/80 backdrop-blur-xl">
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-black/60 backdrop-blur-2xl">
       <div className="mx-auto max-w-7xl px-4">
         <div className="flex h-16 items-center justify-between gap-4">
-          <div className="flex items-center gap-4 shrink-0">
+          <div className="flex shrink-0 items-center gap-4">
             <Link
               href="/finsight/upload"
-              className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+              className="group flex items-center gap-2 text-sm font-medium text-white/50 transition-colors hover:text-white"
             >
-              <ArrowLeft className="size-4" />
+              <span className="grid size-7 place-items-center rounded-full border border-white/10 bg-white/[0.04] transition-colors group-hover:bg-white/10">
+                <ArrowLeft className="size-3.5" />
+              </span>
               FinSight
             </Link>
           </div>
@@ -58,10 +59,10 @@ export function StatementNav({ statement }: StatementNavProps) {
                   key={item.label}
                   href={href}
                   className={cn(
-                    "flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all",
+                    "flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium transition-all",
                     isActive
-                      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                      : "text-muted-foreground hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5"
+                      ? "bg-emerald-400/15 text-emerald-300"
+                      : "text-white/45 hover:bg-white/[0.05] hover:text-white"
                   )}
                   aria-current={isActive ? "page" : undefined}
                 >
@@ -73,32 +74,26 @@ export function StatementNav({ statement }: StatementNavProps) {
           </nav>
 
           <div className="flex items-center gap-3 shrink-0">
-            <div className="hidden sm:flex items-center gap-4 text-sm font-medium">
-              <span className="text-muted-foreground">Money In</span>
-              <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                {formatCurrency(totalIn)}
-              </span>
-              <span className="text-muted-foreground">Money Out</span>
-              <span className="text-rose-600 dark:text-rose-400 font-semibold">
-                {formatCurrency(totalOut)}
-              </span>
-              <span className="text-muted-foreground">Balance</span>
-              <span className={cn("font-semibold", balance >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")}>
+            <div className="hidden items-center gap-4 text-sm font-medium sm:flex">
+              <span className="text-white/35">In</span>
+              <span className="font-semibold text-emerald-300">{formatCurrency(totalIn)}</span>
+              <span className="text-white/35">Out</span>
+              <span className="font-semibold text-rose-300">{formatCurrency(totalOut)}</span>
+              <span className="text-white/35">Balance</span>
+              <span className={cn("font-semibold", balance >= 0 ? "text-emerald-300" : "text-rose-300")}>
                 {formatCurrency(balance)}
               </span>
             </div>
-
-            <ThemeToggle />
             <Link
               href="/finsight/upload"
-              className="hidden sm:inline-flex rounded-full border border-border/70 text-muted-foreground hover:text-foreground text-sm font-semibold px-4 py-2 transition-colors"
+              className="hidden rounded-full border border-emerald-400/25 bg-emerald-400/10 px-4 py-2 text-sm font-semibold text-emerald-200 transition-colors hover:bg-emerald-400/20 sm:inline-flex"
             >
               <Plus className="mr-1.5 size-4" /> New Analysis
             </Link>
           </div>
         </div>
 
-        <div className="md:hidden h-px bg-black/5 dark:bg-white/10" />
+        <div className="h-px bg-white/10 md:hidden" />
 
         <nav className="md:hidden overflow-x-auto pb-3 -mx-4 px-4" aria-label="Statement sections mobile">
           <div className="flex gap-2 min-w-max">
@@ -110,10 +105,10 @@ export function StatementNav({ statement }: StatementNavProps) {
                   key={item.label}
                   href={href}
                   className={cn(
-                    "flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all",
+                    "flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap transition-all",
                     isActive
-                      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                      : "text-muted-foreground hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5"
+                      ? "bg-emerald-400/15 text-emerald-300"
+                      : "text-white/45 hover:bg-white/[0.05] hover:text-white"
                   )}
                 >
                   <item.icon className="size-4" />

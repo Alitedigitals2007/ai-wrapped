@@ -1,8 +1,9 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useWizard } from "@/store/wizard";
 import { AI_OPTIONS, ENGINEERED_PROMPT } from "@/lib/analysis/prompt";
@@ -10,63 +11,61 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Sparkles, ArrowLeft, ArrowRight, Copy, Check, RefreshCw } from "lucide-react";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Clipboard,
+  Copy,
+  ExternalLink,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
-import { WRAPPED_FEATURE_NAME } from "@/lib/brand";
+import { APP_NAME, WRAPPED_FEATURE_NAME } from "@/lib/brand";
+
+const STEPS = ["You", "Your AI", "The prompt", "Your answer"];
 
 const LOADING_MESSAGES = [
-  "Analyzing personality...",
-  "Understanding thinking style...",
+  "Reading what your AI said...",
+  "Analyzing your personality...",
+  "Understanding your thinking style...",
   "Finding your strengths...",
-  "Calculating creativity...",
-  "Measuring curiosity...",
+  "Scoring creativity and curiosity...",
   "Decoding your language habits...",
-  "Matching careers...",
-  "Building your Wrapped...",
+  "Matching careers and skills...",
+  "Designing your 12 cards...",
 ];
 
-function StepShell({
-  step,
+function StepHeading({
+  eyebrow,
   title,
   subtitle,
-  children,
 }: {
-  step: number;
-  title: string;
+  eyebrow: string;
+  title: React.ReactNode;
   subtitle?: string;
-  children: React.ReactNode;
 }) {
   return (
-    <div className="w-full max-w-2xl mx-auto">
-      <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
-        <span className="size-6 grid place-items-center rounded-full bg-gradient-to-br from-teal-500 to-emerald-500 text-white text-xs font-bold">
-          {step}
-        </span>
-        <span>Step {step} of 4</span>
-      </div>
-      <h2 className="font-display text-3xl md:text-4xl font-bold tracking-tight">{title}</h2>
-      {subtitle && <p className="mt-2 text-muted-foreground">{subtitle}</p>}
-      <div className="mt-8">{children}</div>
+    <div className="text-center">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-white/45">
+        {eyebrow}
+      </p>
+      <h2 className="mt-4 font-display text-3xl font-bold leading-tight md:text-5xl">{title}</h2>
+      {subtitle && (
+        <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-white/60">{subtitle}</p>
+      )}
     </div>
   );
 }
 
-function StepUsername() {
+function NameStep() {
   const { username, setUsername, setStep } = useWizard();
   const [error, setError] = useState<string | null>(null);
 
   const next = () => {
     const trimmed = username.trim();
-    if (!trimmed) return setError("Username is required.");
+    if (!trimmed) return setError("Add a name so we know whose Wrapped this is.");
     if (trimmed.length > 30) return setError("Maximum 30 characters.");
     setUsername(trimmed);
     setError(null);
@@ -74,126 +73,127 @@ function StepUsername() {
   };
 
   return (
-    <StepShell
-      step={1}
-      title="What should we call you?"
-      subtitle="Just a display name — no account, no email, no password."
-    >
-      <div className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="username">Username</Label>
-          <Input
-            id="username"
-            placeholder="e.g. Alite"
-            value={username}
-            maxLength={30}
-            onChange={(e) => setUsername(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && next()}
-            autoFocus
-            className="text-lg h-12"
-          />
-          <div className="flex justify-between text-xs text-muted-foreground">
-            <span className="text-destructive">{error ?? "\u00A0"}</span>
-            <span>{username.length}/30</span>
-          </div>
+    <div className="mx-auto max-w-xl">
+      <div className="text-center">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-white/45">
+          {APP_NAME} presents
+        </p>
+        <h1 className="mt-4 font-display text-4xl font-bold leading-[1.05] md:text-6xl">
+          Your 2026
+          <br />
+          <span className="text-gradient-bright">{WRAPPED_FEATURE_NAME}</span>
+        </h1>
+        <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-white/60">
+          Turn what your AI already knows about you into a story worth sharing.
+        </p>
+      </div>
+
+      <div className="mt-10 rounded-3xl border border-white/10 bg-white/[0.06] p-5 shadow-2xl shadow-black/30 backdrop-blur-xl md:p-7">
+        <Label htmlFor="username" className="text-white/70">
+          What should we call you?
+        </Label>
+        <Input
+          id="username"
+          placeholder="e.g. Alite"
+          value={username}
+          maxLength={30}
+          onChange={(e) => {
+            setUsername(e.target.value);
+            if (error) setError(null);
+          }}
+          onKeyDown={(e) => e.key === "Enter" && next()}
+          autoFocus
+          className="mt-2 h-14 rounded-2xl border-white/15 bg-white/10 text-lg text-white placeholder:text-white/30 focus-visible:border-emerald-400/60 focus-visible:ring-emerald-400/20"
+        />
+        <div className="mt-2 flex min-h-4 justify-between text-xs">
+          <span className="text-rose-300">{error ?? ""}</span>
+          <span className="text-white/35">{username.length}/30</span>
         </div>
         <Button
           onClick={next}
-          className="w-full h-12 text-base font-semibold bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500"
+          className="mt-4 h-14 w-full rounded-2xl bg-gradient-to-r from-teal-500 to-emerald-500 text-base font-bold text-white shadow-lg shadow-emerald-500/20 transition-transform hover:scale-[1.01] hover:from-teal-400 hover:to-emerald-400"
         >
-          Continue <ArrowRight className="ml-2 size-4" />
+          Start my Wrapped <ArrowRight className="ml-2 size-5" />
         </Button>
       </div>
-    </StepShell>
+
+      <p className="mt-6 text-center text-xs text-white/35">
+        No account. No email. 12 cards in about 2 minutes.
+      </p>
+    </div>
   );
 }
 
-function StepAI() {
-  const { username, aiUsed, setAiUsed, setStep } = useWizard();
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const selected = AI_OPTIONS.find((ai) => ai.value === aiUsed);
+function AiStep() {
+  const { aiUsed, setAiUsed, setStep } = useWizard();
+
   return (
-    <StepShell
-      step={2}
-      title="Which AI do you use?"
-      subtitle="Choose the assistant you asked to profile you."
-    >
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        {AI_OPTIONS.map((ai) => (
-          <button
-            key={ai.value}
-            onClick={() => setAiUsed(ai.value)}
-            className={cn(
-              "glass rounded-2xl p-4 text-left transition-all hover:bg-black/5 dark:hover:bg-white/[0.08] border",
-              aiUsed === ai.value
-                ? "border-teal-400/70 bg-teal-500/15 ring-2 ring-teal-400/40"
-                : "border-black/10 dark:border-white/10"
-            )}
-          >
-            <div className="text-2xl">{ai.emoji}</div>
-            <div className="mt-2 font-semibold text-sm leading-tight">{ai.value}</div>
-            <div className="mt-1 text-[11px] text-muted-foreground">{ai.description}</div>
-          </button>
-        ))}
+    <div className="mx-auto max-w-2xl">
+      <StepHeading
+        eyebrow="Step 2"
+        title="Which AI knows you best?"
+        subtitle="Pick the assistant you want to profile you. We'll give you a prompt to paste into it."
+      />
+
+      <div className="mt-8 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        {AI_OPTIONS.map((ai) => {
+          const selected = aiUsed === ai.value;
+          return (
+            <button
+              key={ai.value}
+              type="button"
+              onClick={() => setAiUsed(ai.value)}
+              aria-pressed={selected}
+              className={cn(
+                "relative rounded-2xl border p-4 text-left transition-all",
+                selected
+                  ? "border-emerald-400/70 bg-emerald-400/15 ring-2 ring-emerald-400/30"
+                  : "border-white/10 bg-white/[0.04] hover:border-white/25 hover:bg-white/[0.07]"
+              )}
+            >
+              {selected && (
+                <span className="absolute right-3 top-3 grid size-5 place-items-center rounded-full bg-emerald-400 text-black">
+                  <Check className="size-3.5" />
+                </span>
+              )}
+              <div className="text-2xl">{ai.emoji}</div>
+              <div className="mt-2 text-sm font-semibold leading-tight text-white">{ai.value}</div>
+              <div className="mt-1 text-[11px] leading-snug text-white/45">{ai.description}</div>
+            </button>
+          );
+        })}
       </div>
-      <div className="mt-6 flex gap-3">
-        <Button variant="outline" onClick={() => setStep(0)} className="h-12 px-5">
+
+      <div className="mt-8 flex gap-3">
+        <Button
+          variant="outline"
+          onClick={() => setStep(0)}
+          className="h-13 rounded-2xl border-white/15 bg-transparent px-5 text-white hover:bg-white/10 hover:text-white"
+        >
           <ArrowLeft className="mr-2 size-4" /> Back
         </Button>
         <Button
           disabled={!aiUsed}
-          onClick={() => setConfirmOpen(true)}
-          className="flex-1 h-12 text-base font-semibold bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500"
+          onClick={() => setStep(2)}
+          className="h-13 flex-1 rounded-2xl bg-gradient-to-r from-teal-500 to-emerald-500 text-base font-bold text-white hover:from-teal-400 hover:to-emerald-400 disabled:opacity-40"
         >
-          Continue <ArrowRight className="ml-2 size-4" />
+          Continue <ArrowRight className="ml-2 size-5" />
         </Button>
       </div>
-
-      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <span className="text-2xl">{selected?.emoji ?? "🤖"}</span>
-              Confirm your choice
-            </DialogTitle>
-            <DialogDescription className="space-y-3 pt-2">
-<p>
-                <span className="font-semibold text-foreground">{username}</span>, we&apos;ll analyze{" "}
-                <span className="font-semibold text-foreground">{aiUsed}</span>
-                &apos;s profile of you.
-              </p>
-              <p className="text-sm">Is {aiUsed} the AI you want to use?</p>
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmOpen(false)}>
-              Go back
-            </Button>
-            <Button
-              onClick={() => {
-                setConfirmOpen(false);
-                setStep(2);
-              }}
-              className="bg-gradient-to-r from-teal-600 to-emerald-600"
-            >
-              Yes, it&apos;s {aiUsed} — Confirm <ArrowRight className="ml-1.5 size-4" />
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </StepShell>
+    </div>
   );
 }
 
-function StepPrompt() {
+function PromptStep() {
   const { aiUsed, setStep } = useWizard();
   const [copied, setCopied] = useState(false);
+  const selectedAI = AI_OPTIONS.find((ai) => ai.value === aiUsed);
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(ENGINEERED_PROMPT);
       setCopied(true);
-      toast.success("Prompt copied — now paste it into your AI");
+      toast.success("Prompt copied. Paste it into your AI.");
       setTimeout(() => setCopied(false), 2500);
     } catch {
       toast.error("Couldn't copy automatically. Select the text manually.");
@@ -201,123 +201,225 @@ function StepPrompt() {
   };
 
   return (
-    <StepShell
-      step={3}
-      title="Send this prompt to your AI"
-      subtitle={`Paste it into ${aiUsed} (or any AI), wait for its answer, then come back and paste the response.`}
-    >
-      <div className="glass rounded-2xl p-5 relative">
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
+    <div className="mx-auto max-w-2xl">
+      <StepHeading
+        eyebrow="Step 3"
+        title={
+          <>
+            Ask {aiUsed || "your AI"} to <span className="text-gradient-bright">profile you</span>
+          </>
+        }
+        subtitle="Copy the prompt, send it to your AI, then bring its answer back here."
+      />
+
+      <div className="mt-8 overflow-hidden rounded-3xl border border-white/10 bg-white/[0.05] shadow-2xl shadow-black/30 backdrop-blur-xl">
+        <div className="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-3">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.25em] text-white/45">
             Your magic prompt
           </span>
-          <Button size="sm" variant="outline" onClick={copy}>
-            {copied ? <Check className="mr-1.5 size-4 text-emerald-600 dark:text-emerald-400" /> : <Copy className="mr-1.5 size-4" />}
-            {copied ? "Copied!" : "Copy Prompt"}
+          <Button
+            size="sm"
+            onClick={copy}
+            className="rounded-full bg-white px-3.5 text-xs font-bold text-black hover:bg-white/90"
+          >
+            {copied ? (
+              <Check className="mr-1.5 size-3.5 text-emerald-600" />
+            ) : (
+              <Copy className="mr-1.5 size-3.5" />
+            )}
+            {copied ? "Copied" : "Copy"}
           </Button>
         </div>
-        <p className="text-sm leading-relaxed text-muted-foreground whitespace-pre-wrap max-h-72 overflow-y-auto pr-2">
+        <p className="max-h-56 overflow-y-auto whitespace-pre-wrap px-5 py-4 text-[13px] leading-relaxed text-white/65">
           {ENGINEERED_PROMPT}
         </p>
+        {selectedAI?.url && (
+          <div className="border-t border-white/10 p-3">
+            <a
+              href={selectedAI.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2 rounded-2xl bg-white/[0.06] px-4 py-3 text-sm font-semibold text-white/85 ring-1 ring-white/10 transition-colors hover:bg-white/10"
+            >
+              Open {selectedAI.value} <ExternalLink className="size-4" />
+            </a>
+          </div>
+        )}
       </div>
-      <div className="mt-6 flex gap-3">
-        <Button variant="outline" onClick={() => setStep(1)} className="h-12 px-5">
+
+      <div className="mt-6 grid gap-2 text-xs text-white/50 sm:grid-cols-3">
+        <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+          <span className="mr-2 font-bold text-emerald-300">1</span> Copy the prompt
+        </div>
+        <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+          <span className="mr-2 font-bold text-emerald-300">2</span> Send it to {aiUsed}
+        </div>
+        <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+          <span className="mr-2 font-bold text-emerald-300">3</span> Copy its full reply
+        </div>
+      </div>
+
+      <div className="mt-8 flex gap-3">
+        <Button
+          variant="outline"
+          onClick={() => setStep(1)}
+          className="h-13 rounded-2xl border-white/15 bg-transparent px-5 text-white hover:bg-white/10 hover:text-white"
+        >
           <ArrowLeft className="mr-2 size-4" /> Back
         </Button>
         <Button
           onClick={() => setStep(3)}
-          className="flex-1 h-12 text-base font-semibold bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500"
+          className="h-13 flex-1 rounded-2xl bg-gradient-to-r from-teal-500 to-emerald-500 text-base font-bold text-white hover:from-teal-400 hover:to-emerald-400"
         >
-          I got the answer <ArrowRight className="ml-2 size-4" />
+          I have the answer <ArrowRight className="ml-2 size-5" />
         </Button>
       </div>
-    </StepShell>
+    </div>
   );
 }
 
-function StepResponse() {
-  const { response, setResponse, setStep } = useWizard();
+function ResponseStep({ onGenerate }: { onGenerate: () => void }) {
+  const { response, setResponse, setStep, generating } = useWizard();
   const MIN = 100;
   const count = response.trim().length;
 
+  const paste = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text.trim()) {
+        toast.error("Your clipboard is empty.");
+        return;
+      }
+      setResponse(text);
+      toast.success("Pasted from clipboard.");
+    } catch {
+      toast.error("Clipboard access was blocked. Paste manually with Ctrl/Cmd + V.");
+    }
+  };
+
   return (
-    <StepShell
-      step={4}
-      title="Paste your AI's response"
-      subtitle="Copy everything your AI wrote back and paste it below."
-    >
-      <div className="space-y-4">
+    <div className="mx-auto max-w-2xl">
+      <StepHeading
+        eyebrow="Step 4"
+        title="Paste your AI's answer"
+        subtitle="Copy everything your AI wrote back, including its lists and recommendations."
+      />
+
+      <div className="mt-8 rounded-3xl border border-white/10 bg-white/[0.05] p-4 shadow-2xl shadow-black/30 backdrop-blur-xl md:p-5">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.25em] text-white/45">
+            The response
+          </span>
+          <button
+            type="button"
+            onClick={paste}
+            className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white/80 ring-1 ring-white/15 transition-colors hover:bg-white/15"
+          >
+            <Clipboard className="size-3.5" /> Paste
+          </button>
+        </div>
         <Textarea
           value={response}
           onChange={(e) => setResponse(e.target.value)}
-          placeholder="Paste the AI's response here..."
+          placeholder="Paste the AI's full response here..."
           rows={10}
           maxLength={40000}
-          className="text-sm leading-relaxed resize-y min-h-52"
+          className="min-h-56 resize-y rounded-2xl border-white/15 bg-black/25 text-sm leading-relaxed text-white placeholder:text-white/30 focus-visible:border-emerald-400/60 focus-visible:ring-emerald-400/20"
         />
-        <div className="flex justify-between text-xs text-muted-foreground">
-          <span className={count >= MIN ? "text-emerald-600 dark:text-emerald-400" : ""}>
+        <div className="mt-2 flex justify-between text-xs">
+          <span className={count >= MIN ? "text-emerald-300" : "text-white/40"}>
             {count < MIN
               ? `Add at least ${MIN - count} more characters`
-              : "Looks good! Ready to analyze."}
+              : "Looks good. Ready to build your Wrapped."}
           </span>
-          <span>{count.toLocaleString()}/40,000</span>
-        </div>
-        <div className="flex gap-3">
-          <Button variant="outline" onClick={() => setStep(2)} className="h-12 px-5">
-            <ArrowLeft className="mr-2 size-4" /> Back
-          </Button>
-          <Button
-            disabled={count < MIN}
-            onClick={() => setStep(4)}
-            className="flex-1 h-12 text-base font-semibold bg-gradient-to-r from-teal-600 via-emerald-600 to-cyan-500 hover:from-teal-500 hover:via-emerald-500 hover:to-cyan-400"
-          >
-            <Sparkles className="mr-2 size-4" /> Generate My {WRAPPED_FEATURE_NAME}
-          </Button>
+          <span className="tabular-nums text-white/35">{count.toLocaleString()}/40,000</span>
         </div>
       </div>
-    </StepShell>
+
+      <div className="mt-6 flex gap-3">
+        <Button
+          variant="outline"
+          onClick={() => setStep(2)}
+          disabled={generating}
+          className="h-14 rounded-2xl border-white/15 bg-transparent px-5 text-white hover:bg-white/10 hover:text-white"
+        >
+          <ArrowLeft className="mr-2 size-4" /> Back
+        </Button>
+        <Button
+          disabled={count < MIN || generating}
+          onClick={onGenerate}
+          className="h-14 flex-1 rounded-2xl bg-gradient-to-r from-teal-500 via-emerald-500 to-cyan-400 text-base font-bold text-white shadow-lg shadow-emerald-500/20 transition-transform hover:scale-[1.01] hover:from-teal-400 hover:via-emerald-400 hover:to-cyan-300 disabled:opacity-40"
+        >
+          <Sparkles className="mr-2 size-5" /> Build my {WRAPPED_FEATURE_NAME}
+        </Button>
+      </div>
+    </div>
   );
 }
 
-function StepGenerating() {
-  const [index, setIndex] = useState(0);
-  const { reset } = useWizard();
+function GeneratingPanel({ onCancel }: { onCancel: () => void }) {
+  const [messageIndex, setMessageIndex] = useState(0);
 
   useEffect(() => {
-    const timer = setInterval(() => setIndex((i) => (i + 1) % LOADING_MESSAGES.length), 1800);
+    const timer = setInterval(
+      () => setMessageIndex((i) => (i + 1) % LOADING_MESSAGES.length),
+      1800
+    );
     return () => clearInterval(timer);
   }, []);
 
   return (
-    <div className="w-full max-w-xl mx-auto text-center py-16">
-      <motion.div
-        animate={{ rotate: 360 }}
-        transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-        className="mx-auto size-24 rounded-full border-4 border-black/10 dark:border-white/10 border-t-emerald-500 border-r-teal-500"
-      />
+    <div className="mx-auto max-w-md text-center">
+      <div className="relative mx-auto size-32">
+        <motion.div
+          animate={{ rotate: 360 }}
+          transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
+          className="absolute inset-0 rounded-full border border-dashed border-white/20"
+        />
+        <motion.div
+          animate={{ rotate: -360 }}
+          transition={{ duration: 2.4, repeat: Infinity, ease: "linear" }}
+          className="absolute inset-3 rounded-full border-2 border-transparent border-t-emerald-400 border-r-teal-400"
+        />
+        <motion.div
+          animate={{ scale: [1, 1.12, 1], opacity: [0.7, 1, 0.7] }}
+          transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+          className="absolute inset-0 grid place-items-center text-4xl"
+        >
+          ✨
+        </motion.div>
+      </div>
+
       <AnimatePresence mode="wait">
         <motion.p
-          key={index}
+          key={messageIndex}
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -8 }}
           className="mt-8 font-display text-2xl font-semibold"
         >
-          {LOADING_MESSAGES[index]}
+          {LOADING_MESSAGES[messageIndex]}
         </motion.p>
       </AnimatePresence>
-      <p className="mt-3 text-sm text-muted-foreground">
-        Our AI is reading what your AI said about you...
+      <p className="mt-3 text-sm text-white/45">
+        Our AI is turning your conversations into a story. This usually takes 10–20 seconds.
       </p>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="mt-10 text-muted-foreground"
-        onClick={() => reset()}
+
+      <div className="mx-auto mt-8 h-1 w-48 overflow-hidden rounded-full bg-white/10">
+        <motion.div
+          animate={{ x: ["-100%", "100%"] }}
+          transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
+          className="h-full w-1/2 rounded-full bg-gradient-to-r from-teal-400 to-emerald-400"
+        />
+      </div>
+
+      <button
+        type="button"
+        onClick={onCancel}
+        className="mt-10 text-xs font-medium text-white/35 transition-colors hover:text-white/70"
       >
-        <RefreshCw className="mr-2 size-3.5" /> Cancel
-      </Button>
+        Cancel
+      </button>
     </div>
   );
 }
@@ -327,98 +429,132 @@ export default function GenerateClient() {
   const generating = useWizard((s) => s.generating);
   const { username, aiUsed, response, setGenerating, setStep, reset } = useWizard();
   const router = useRouter();
+  const abortRef = useRef<AbortController | null>(null);
 
   const generate = useCallback(async () => {
+    if (generating) return;
+    const controller = new AbortController();
+    abortRef.current = controller;
     setGenerating(true);
-    setStep(4);
     try {
       const res = await fetch("/api/submissions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, aiUsed, response }),
+        signal: controller.signal,
       });
       const data = await res.json();
       if (!res.ok) {
         toast.error(data.error ?? "Something went wrong. Try again.");
         setGenerating(false);
-        setStep(3);
         return;
       }
       toast.success("Your Wrapped is ready!");
       reset();
       router.push(data.url);
-    } catch {
-      toast.error("Network error — check your connection and try again.");
+    } catch (error) {
+      if ((error as Error).name === "AbortError") return;
+      toast.error("Network error. Check your connection and try again.");
       setGenerating(false);
-      setStep(3);
+    } finally {
+      abortRef.current = null;
     }
-  }, [username, aiUsed, response, setGenerating, setStep, reset, router]);
+  }, [generating, username, aiUsed, response, setGenerating, reset, router]);
+
+  const cancel = useCallback(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setGenerating(false);
+  }, [setGenerating]);
 
   useEffect(() => {
-    if (step === 4 && !generating) {
-      generate();
-    }
-  }, [step, generating, generate]);
+    return () => abortRef.current?.abort();
+  }, []);
+
+  const activeSegment = generating ? 3 : step;
 
   return (
-    <main className="relative flex-1 px-4 pt-28 pb-16 min-h-screen overflow-hidden">
-      <div className="pointer-events-none fixed inset-0 -z-10">
-        <div className="absolute -top-32 right-0 size-96 rounded-full bg-teal-400/30 dark:bg-teal-600/20 blur-[120px]" />
-        <div className="absolute bottom-0 -left-32 size-96 rounded-full bg-cyan-400/25 dark:bg-cyan-500/10 blur-[120px]" />
+    <main className="relative min-h-dvh overflow-hidden bg-[#07080c] text-white">
+      <div className="pointer-events-none fixed inset-0">
+        <div className="absolute -left-40 -top-40 size-[34rem] rounded-full bg-teal-500/20 blur-[140px]" />
+        <div className="absolute -bottom-52 -right-32 size-[32rem] rounded-full bg-emerald-500/15 blur-[150px]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,rgba(7,8,12,0.6)_100%)]" />
       </div>
-      <div className="mx-auto max-w-6xl">
-        <div className="mb-10 text-center relative">
-          <div className="absolute top-0 right-0">
-            <ThemeToggle />
+
+      <header className="fixed inset-x-0 top-0 z-30 border-b border-white/5 bg-[#07080c]/75 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl">
+        <div className="mx-auto max-w-3xl">
+          <div className="flex items-center justify-between gap-3">
+            {!generating && step > 0 ? (
+              <button
+                type="button"
+                onClick={() => setStep(step - 1)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1.5 text-xs font-medium text-white/70 ring-1 ring-white/10 transition-colors hover:bg-white/10 hover:text-white"
+              >
+                <ArrowLeft className="size-3.5" /> Back
+              </button>
+            ) : (
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/80 ring-1 ring-white/10 transition-colors hover:bg-white/10"
+              >
+                🪄 {APP_NAME}
+              </Link>
+            )}
+            <span className="text-[10px] font-semibold uppercase tracking-[0.3em] text-white/40">
+              {generating ? "Building your Wrapped" : `${STEPS[step]} · ${step + 1}/4`}
+            </span>
+            <Link
+              href="/"
+              aria-label="Close"
+              className="grid size-8 place-items-center rounded-full bg-white/5 text-white/60 ring-1 ring-white/10 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              <X className="size-4" />
+            </Link>
           </div>
-          <h1 className="font-display text-4xl md:text-5xl font-bold tracking-tight">
-            Generate your <span className="text-gradient">{WRAPPED_FEATURE_NAME}</span>
-          </h1>
-          <div className="mt-6 flex items-center justify-center gap-1.5">
-            {[0, 1, 2, 3].map((i) => (
+          <div className="mt-3 flex gap-1.5">
+            {STEPS.map((label, i) => (
               <span
-                key={i}
+                key={label}
                 className={cn(
-                  "h-1.5 rounded-full transition-all duration-300",
-                  i === step ? "w-8 bg-gradient-to-r from-teal-500 to-emerald-500" : "w-3 bg-black/15 dark:bg-white/15"
+                  "h-1 flex-1 rounded-full transition-colors duration-500",
+                  i < activeSegment
+                    ? "bg-emerald-400"
+                    : i === activeSegment
+                      ? "bg-white"
+                      : "bg-white/15"
                 )}
               />
             ))}
           </div>
         </div>
-        <AnimatePresence mode="wait">
+      </header>
+
+      <div className="relative flex min-h-dvh flex-col items-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-28">
+        <AnimatePresence mode="wait" initial={false}>
           <motion.div
-            key={step}
-            initial={{ opacity: 0, x: 32 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -32 }}
+            key={generating ? "generating" : step}
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -18 }}
             transition={{ duration: 0.3, ease: "easeOut" }}
+            className="my-auto w-full py-6"
           >
             {generating ? (
-              <StepGenerating />
+              <GeneratingPanel onCancel={cancel} />
             ) : (
               <>
-                {step === 0 && <StepUsername />}
-                {step === 1 && <StepAI />}
-                {step === 2 && <StepPrompt />}
-                {step === 3 && <StepResponse />}
+                {step === 0 && <NameStep />}
+                {step === 1 && <AiStep />}
+                {step === 2 && <PromptStep />}
+                {step === 3 && <ResponseStep onGenerate={generate} />}
               </>
             )}
           </motion.div>
         </AnimatePresence>
-        <div className="mt-14 flex flex-col items-center gap-1 text-sm text-muted-foreground">
-          <span>
-            Built by <span className="font-semibold text-foreground">Alite</span> ·{" "}
-            <a
-              href="https://wa.me/2349154681851?text=Well%20done%20on%20AI%20Wrapped%2C%20Alite!"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300 transition-colors"
-            >
-              Say hi on WhatsApp 💬
-            </a>
-          </span>
-        </div>
+        <p className="shrink-0 pt-8 text-center text-[11px] text-white/25">
+          Built by <span className="font-semibold text-white/40">Alite</span> · Your data stays in
+          your shareable link
+        </p>
       </div>
     </main>
   );

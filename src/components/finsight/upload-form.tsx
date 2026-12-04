@@ -4,9 +4,20 @@ import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { Upload, FileCheck, Loader2, AlertCircle, CheckCircle, XCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle,
+  FileCheck,
+  FileSpreadsheet,
+  Loader2,
+  Lock,
+  Shield,
+  Sparkles,
+  Upload,
+  XCircle,
+} from "lucide-react";
+import { AppScene, AppTopBar } from "@/components/layout/app-shell";
 import { cn } from "@/lib/utils";
 
 const STEPS = [
@@ -67,41 +78,41 @@ export function UploadForm() {
   const simulateProgress = async () => {
     for (let i = 0; i < STEPS.length; i++) {
       setCurrentStep(i);
-      await new Promise(r => setTimeout(r, 800 + Math.random() * 1200));
+      await new Promise((r) => setTimeout(r, 800 + Math.random() * 1200));
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!file) return setError("Please select a file first.");
-    
+
     const validationError = validateFile(file);
     if (validationError) return setError(validationError);
-    
+
     setUploading(true);
     setError(null);
     setCurrentStep(0);
-    
+
     const formData = new FormData();
     formData.append("file", file);
-    
+
     try {
       const progressPromise = simulateProgress();
-      
+
       const res = await fetch("/api/finsight/upload", {
         method: "POST",
         body: formData,
       });
-      
+
       await progressPromise;
       setCurrentStep(STEPS.length);
-      
+
       const data = await res.json();
-      
+
       if (!res.ok || !data.success) {
         throw new Error(data.error || "Upload failed");
       }
-      
+
       setTimeout(() => {
         router.push(`/finsight/${data.statementId}`);
         router.refresh();
@@ -121,170 +132,224 @@ export function UploadForm() {
   };
 
   return (
-    <main className="relative flex-1 min-h-screen px-4 pt-24 pb-20">
-      <div className="pointer-events-none fixed inset-0 -z-10">
-        <div className="absolute -top-32 left-1/4 size-96 rounded-full bg-emerald-400/25 dark:bg-emerald-600/15 blur-[120px]" />
-        <div className="absolute bottom-0 -right-32 size-96 rounded-full bg-teal-400/25 dark:bg-teal-600/15 blur-[120px]" />
-      </div>
+    <AppScene accent="emerald">
+      <AppTopBar backHref="/finsight" backLabel="FinSight" />
 
-      <div className="absolute top-6 right-4">
-        <ThemeToggle />
-      </div>
-
-      <div className="mx-auto max-w-2xl">
-        <div className="text-center mb-10">
-          <Link href="/finsight" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6 block">
-            ← Back to FinSight
-          </Link>
-          <div className="mx-auto size-20 grid place-items-center rounded-3xl bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-500 text-4xl text-white shadow-2xl shadow-emerald-500/30">
-            📊
-          </div>
-          <h1 className="mt-6 font-display text-4xl md:text-5xl font-bold tracking-tight">
-            Upload Statement
+      <div className="mx-auto mt-10 max-w-5xl">
+        <div className="text-center">
+          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-4 py-1.5 text-xs font-semibold text-emerald-200">
+            <FileSpreadsheet className="size-3.5" /> New analysis
+          </span>
+          <h1 className="mt-5 font-display text-4xl font-bold leading-[0.98] tracking-tight md:text-6xl">
+            Drop the statement.
+            <br />
+            <span className="text-gradient">Get the story.</span>
           </h1>
-          <p className="mt-3 text-muted-foreground max-w-lg mx-auto">
-            Drop your bank statement (Excel) and get a full financial analysis with
-            cash flow, spending breakdown, patterns, and risk assessment.
+          <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-white/50 md:text-base">
+            Upload an Excel bank statement and we&apos;ll turn it into cash flow, spending,
+            insights and a risk score in about a minute.
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div
-            onDragEnter={handleDrag}
-            onDragLeave={handleDrag}
-            onDragOver={handleDrag}
-            onDrop={handleDrop}
-            className={cn(
-              "relative rounded-3xl border-2 border-dashed p-10 text-center transition-all",
-              dragActive
-                ? "border-emerald-400 bg-emerald-500/10"
-                : "border-border/50 hover:border-emerald-400/50"
-            )}
-          >
-            <input
-              type="file"
-              id="statement-file"
-              accept=".xlsx,.xls"
-              onChange={handleFileChange}
-              className="absolute inset-0 opacity-0 cursor-pointer"
-              disabled={uploading}
-            />
-            <label htmlFor="statement-file" className="cursor-pointer">
-              <motion.div
-                initial={{ scale: 0.9 }}
-                animate={{ scale: 1 }}
-                className="mx-auto size-24 grid place-items-center rounded-2xl bg-gradient-to-br from-emerald-500/20 to-teal-500/20 text-4xl"
-              >
-                <Upload className="size-12 text-emerald-500" />
-              </motion.div>
-              <p className="mt-5 text-lg font-medium">Drop Excel file here or click to browse</p>
-              <p className="mt-2 text-sm text-muted-foreground">.xlsx, .xls · Up to 10MB</p>
-              {file && (
+        <div className="mt-12 grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div
+              onDragEnter={handleDrag}
+              onDragLeave={handleDrag}
+              onDragOver={handleDrag}
+              onDrop={handleDrop}
+              className={cn(
+                "relative overflow-hidden rounded-[2rem] border-2 border-dashed p-8 text-center transition-all md:p-12",
+                dragActive
+                  ? "border-emerald-400/70 bg-emerald-400/10"
+                  : "border-white/15 bg-white/[0.025] hover:border-emerald-400/40 hover:bg-emerald-400/[0.03]"
+              )}
+            >
+              <input
+                type="file"
+                id="statement-file"
+                accept=".xlsx,.xls"
+                onChange={handleFileChange}
+                className="absolute inset-0 z-10 cursor-pointer opacity-0"
+                disabled={uploading}
+              />
+              <label htmlFor="statement-file" className="relative cursor-pointer">
                 <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="mt-4 glass rounded-xl p-3 text-left"
+                  initial={{ scale: 0.9 }}
+                  animate={{ scale: 1 }}
+                  className="mx-auto grid size-20 place-items-center rounded-3xl border border-emerald-400/20 bg-gradient-to-br from-emerald-400/20 to-teal-400/[0.06]"
                 >
-                  <div className="flex items-center gap-3 text-sm">
-                    <FileCheck className="size-5 text-emerald-500 shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium truncate">{file.name}</p>
-                      <p className="text-muted-foreground">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={reset}
-                      className="text-muted-foreground hover:text-destructive"
-                      aria-label="Remove file"
+                  <Upload className="size-9 text-emerald-300" />
+                </motion.div>
+                <p className="mt-5 text-lg font-semibold">Drop your Excel file here</p>
+                <p className="mt-1.5 text-sm text-white/40">or click to browse</p>
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-white/30">
+                  <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5">
+                    .xlsx / .xls
+                  </span>
+                  <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5">
+                    up to 10MB
+                  </span>
+                  <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5">
+                    bank statements
+                  </span>
+                </div>
+
+                <AnimatePresence>
+                  {file && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      className="relative z-20 mt-6 rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.07] p-3 text-left"
                     >
-                      <XCircle className="size-5" />
-                    </button>
+                      <div className="flex items-center gap-3 text-sm">
+                        <FileCheck className="size-5 shrink-0 text-emerald-300" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-medium">{file.name}</p>
+                          <p className="text-xs text-white/35">
+                            {(file.size / 1024 / 1024).toFixed(2)} MB
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            reset();
+                          }}
+                          className="relative z-30 text-white/35 transition-colors hover:text-rose-300"
+                          aria-label="Remove file"
+                        >
+                          <XCircle className="size-5" />
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </label>
+            </div>
+
+            {error && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex items-center gap-3 rounded-2xl border border-rose-400/25 bg-rose-500/10 p-4 text-sm text-rose-200"
+              >
+                <AlertCircle className="size-5 shrink-0" />
+                <span>{error}</span>
+              </motion.div>
+            )}
+
+            <AnimatePresence mode="wait">
+              {!uploading && file && (
+                <motion.button
+                  key="submit"
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -20 }}
+                  type="submit"
+                  className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 text-base font-bold text-black shadow-xl shadow-emerald-500/20 transition-transform hover:scale-[1.01] active:scale-[0.99]"
+                >
+                  <Sparkles className="size-5" /> Analyze statement
+                  <ArrowRight className="size-4" />
+                </motion.button>
+              )}
+
+              {uploading && (
+                <motion.div
+                  key="progress"
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -20 }}
+                  className="space-y-4"
+                >
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
+                    <div className="mb-3 flex items-center justify-between">
+                      <span className="text-sm font-semibold">Analyzing your statement…</span>
+                      <Loader2 className="size-4 animate-spin text-emerald-300" />
+                    </div>
+                    <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${((currentStep + 1) / STEPS.length) * 100}%` }}
+                        transition={{ duration: 0.5, ease: "easeOut" }}
+                        className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-400 shadow-[0_0_18px_rgba(52,211,153,0.5)]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    {STEPS.map((step, i) => (
+                      <motion.div
+                        key={step.key}
+                        initial={{ opacity: 0, x: -16 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: i * 0.04 }}
+                        className={cn(
+                          "flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors",
+                          i < currentStep
+                            ? "bg-emerald-400/10 text-emerald-300"
+                            : i === currentStep
+                              ? "bg-white/[0.05] text-white"
+                              : "text-white/25"
+                        )}
+                      >
+                        <span className="text-lg">{step.icon}</span>
+                        <span className="flex-1">{step.label}</span>
+                        {i < currentStep && <CheckCircle className="size-4 shrink-0 text-emerald-400" />}
+                        {i === currentStep && (
+                          <Loader2 className="size-4 shrink-0 animate-spin text-emerald-300" />
+                        )}
+                      </motion.div>
+                    ))}
                   </div>
                 </motion.div>
               )}
-            </label>
-          </div>
+            </AnimatePresence>
 
-          {error && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive flex items-center gap-3"
-            >
-              <AlertCircle className="size-5 shrink-0" />
-              <span>{error}</span>
-            </motion.div>
-          )}
+            <p className="text-center text-[10px] uppercase tracking-[0.15em] text-white/25">
+              Processed securely · never shared · no account needed
+            </p>
+          </form>
 
-          <AnimatePresence mode="wait">
-            {!uploading && file && (
-              <motion.button
-                key="submit"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                type="submit"
-                className="w-full h-14 text-base font-semibold bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-500 hover:from-emerald-500 hover:via-teal-500 hover:to-cyan-400 shadow-xl shadow-emerald-500/20"
-              >
-                Analyze Statement
-              </motion.button>
-            )}
-
-            {uploading && (
-              <motion.div
-                key="progress"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                className="space-y-4"
-              >
-                <div className="glass rounded-2xl p-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-medium">Analyzing your statement…</span>
-                    <Loader2 className="size-5 text-emerald-500 animate-spin" />
+          <aside className="space-y-4">
+            <div className="rounded-[2rem] border border-white/10 bg-white/[0.035] p-6 backdrop-blur-xl">
+              <p className="eyebrow">What happens next</p>
+              <div className="mt-5 space-y-4">
+                {[
+                  ["01", "Transactions extracted", "We read the sheets and normalize every row."],
+                  ["02", "Patterns detected", "Recurring items, anomalies and concentration."],
+                  ["03", "Risk scored", "Liquidity, spending, consistency and more."],
+                  ["04", "Story written", "Plain-English insights you can act on."],
+                ].map(([n, title, desc]) => (
+                  <div key={n} className="flex gap-3">
+                    <span className="font-display text-xs font-bold text-emerald-300/70">{n}</span>
+                    <div>
+                      <p className="text-sm font-semibold">{title}</p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-white/35">{desc}</p>
+                    </div>
                   </div>
-                  <div className="h-2 bg-black/10 dark:bg-white/10 rounded-full overflow-hidden">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: `${((currentStep + 1) / STEPS.length) * 100}%` }}
-                      transition={{ duration: 0.5, ease: "easeOut" }}
-                      className="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full"
-                    />
-                  </div>
-                </div>
+                ))}
+              </div>
+            </div>
 
-                <div className="space-y-2">
-                  {STEPS.map((step, i) => (
-                    <motion.div
-                      key={step.key}
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: i * 0.05 }}
-                      className={cn(
-                        "flex items-center gap-3 text-sm px-2 py-1.5 rounded-xl transition-colors",
-                        i < currentStep
-                          ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                          : i === currentStep
-                          ? "bg-black/5 dark:bg-white/5 text-foreground"
-                          : "text-muted-foreground/50"
-                      )}
-                    >
-                      <span className="text-xl">{step.icon}</span>
-                      <span className="flex-1">{step.label}</span>
-                      {i < currentStep && <CheckCircle className="size-5 text-emerald-500 shrink-0" />}
-                      {i === currentStep && <Loader2 className="size-5 text-emerald-500 animate-spin shrink-0" />}
-                    </motion.div>
-                  ))}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          <p className="text-center text-xs text-muted-foreground/60">
-            Your data is processed securely and never shared. No account required.
-          </p>
-        </form>
+            <div className="rounded-[2rem] border border-emerald-400/15 bg-emerald-400/[0.04] p-6">
+              <div className="flex items-center gap-2 text-emerald-300">
+                <Lock className="size-4" />
+                <p className="text-xs font-bold uppercase tracking-[0.18em]">Private by design</p>
+              </div>
+              <p className="mt-3 text-sm leading-relaxed text-white/45">
+                Your statement is processed on our server for this analysis only. We never
+                sell or share your financial data.
+              </p>
+              <div className="mt-4 flex items-center gap-2 text-[10px] uppercase tracking-[0.15em] text-emerald-200/60">
+                <Shield className="size-3.5" /> Encrypted in transit
+              </div>
+            </div>
+          </aside>
+        </div>
       </div>
-    </main>
+    </AppScene>
   );
 }

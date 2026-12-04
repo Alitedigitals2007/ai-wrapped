@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { ArrowLeft, Trash2 } from "lucide-react";
 
 interface Question {
@@ -67,20 +66,20 @@ export default function AdminQuizDetail({
   return (
     <main className="relative flex-1 min-h-screen px-4 pt-8 pb-16">
       <div className="pointer-events-none fixed inset-0 -z-10">
-        <div className="absolute -top-32 right-0 size-96 rounded-full bg-amber-400/25 dark:bg-amber-600/15 blur-[120px]" />
-        <div className="absolute bottom-0 left-0 size-96 rounded-full bg-teal-400/25 dark:bg-teal-600/15 blur-[120px]" />
+        <div className="absolute -top-32 right-0 size-96 rounded-full bg-amber-500/20 blur-[120px] animate-pulse-glow" />
+        <div className="absolute bottom-0 left-0 size-96 rounded-full bg-teal-500/15 blur-[120px]" />
+        <div className="absolute inset-0 bg-grid opacity-60" />
       </div>
 
       <div className="mx-auto max-w-4xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <Link
             href="/admin"
-            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+            className="inline-flex items-center gap-2 text-sm text-white/50 hover:text-white transition-colors"
           >
             <ArrowLeft className="size-4" /> Dashboard
           </Link>
           <div className="flex gap-2 items-center">
-            <ThemeToggle />
             <Button variant="destructive" onClick={del} disabled={deleting}>
               <Trash2 className="mr-2 size-4" /> {deleting ? "Deleting..." : "Delete quiz"}
             </Button>
@@ -88,7 +87,8 @@ export default function AdminQuizDetail({
         </div>
 
         <div>
-          <div className="flex items-center gap-3">
+          <p className="eyebrow">Aura Admin · Quiz detail</p>
+          <div className="mt-3 flex items-center gap-3">
             <div className="size-12 grid place-items-center rounded-2xl bg-gradient-to-br from-amber-500 to-rose-500 text-2xl">
               👀
             </div>
@@ -123,11 +123,11 @@ export default function AdminQuizDetail({
             <p className="font-semibold mb-3">Questions & correct answers</p>
             <div className="space-y-3">
               {questions.map((q, i) => (
-                <div key={i} className="rounded-2xl bg-black/[0.03] dark:bg-white/[0.04] p-4">
+                <div key={i} className="rounded-2xl bg-white/[0.04] p-4">
                   <p className="text-sm font-medium">
                     {i + 1}. {q.text}
                   </p>
-                  <p className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">
+                  <p className="mt-1 text-xs text-emerald-300">
                     ✓ {q.options[q.correctIndex] ?? ""}
                   </p>
                 </div>
@@ -144,7 +144,7 @@ export default function AdminQuizDetail({
                 {attempts.map((a, i) => (
                   <div
                     key={a.id}
-                    className="flex items-center justify-between rounded-xl px-3 py-2 odd:bg-black/[0.03] dark:odd:bg-white/[0.03]"
+                    className="flex items-center justify-between rounded-xl px-3 py-2 odd:bg-white/[0.03]"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="w-6 text-center text-sm">{["🥇","🥈","🥉"][i] ?? `${i+1}.`}</span>

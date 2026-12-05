@@ -9,7 +9,9 @@
     "lint": "eslint",
     "postinstall": "prisma generate",
     "db:push": "prisma db push",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "db:deploy": "prisma db push --skip-generate",
+    "vercel-build": "prisma db push --skip-generate && next build"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",

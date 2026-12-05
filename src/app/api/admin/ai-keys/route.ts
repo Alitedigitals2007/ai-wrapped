@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { encryptApiKey, decryptApiKey, testApiKey } from "@/lib/crypto/keys";
+import { encryptApiKey } from "@/lib/crypto/keys";
+import { dbErrorMessage } from "@/lib/db-errors";
 
 export async function GET() {
   try {
@@ -19,7 +20,10 @@ export async function GET() {
     });
   } catch (err) {
     console.error("Failed to list AI keys:", err);
-    return NextResponse.json({ error: "Failed to list keys" }, { status: 500 });
+    return NextResponse.json(
+      { error: dbErrorMessage(err) ?? "Failed to list keys" },
+      { status: 500 }
+    );
   }
 }
 
@@ -49,6 +53,9 @@ export async function POST(req: NextRequest) {
     });
   } catch (err) {
     console.error("Failed to save AI key:", err);
-    return NextResponse.json({ error: "Failed to save key" }, { status: 500 });
+    return NextResponse.json(
+      { error: dbErrorMessage(err) ?? "Failed to save key" },
+      { status: 500 }
+    );
   }
 }

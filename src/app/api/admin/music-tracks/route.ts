@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { dbErrorMessage } from "@/lib/db-errors";
 
 export async function GET() {
   try {
@@ -15,7 +16,10 @@ export async function GET() {
     return NextResponse.json({ tracks });
   } catch (err) {
     console.error("Failed to load music tracks:", err);
-    return NextResponse.json({ error: "Failed to load music tracks" }, { status: 500 });
+    return NextResponse.json(
+      { error: dbErrorMessage(err) ?? "Failed to load music tracks" },
+      { status: 500 }
+    );
   }
 }
 
@@ -51,6 +55,9 @@ export async function POST(req: NextRequest) {
     });
   } catch (err) {
     console.error("Failed to save music tracks:", err);
-    return NextResponse.json({ error: "Failed to save music tracks" }, { status: 500 });
+    return NextResponse.json(
+      { error: dbErrorMessage(err) ?? "Failed to save music tracks" },
+      { status: 500 }
+    );
   }
 }

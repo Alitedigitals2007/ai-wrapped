@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { dbErrorMessage } from "@/lib/db-errors";
 
 export async function DELETE(
   _req: NextRequest,
@@ -16,6 +17,9 @@ export async function DELETE(
     return NextResponse.json({ success: true });
   } catch (err) {
     console.error("Failed to delete AI key:", err);
-    return NextResponse.json({ error: "Failed to delete key" }, { status: 500 });
+    return NextResponse.json(
+      { error: dbErrorMessage(err) ?? "Failed to delete key" },
+      { status: 500 }
+    );
   }
 }

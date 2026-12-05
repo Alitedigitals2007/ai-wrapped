@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { toPng, toBlob } from "html-to-image";
 import { toast } from "sonner";
 import type { Analysis } from "@/lib/analysis/types";
-import { AI_EMOJI } from "@/lib/analysis/prompt";
+import { AI_EMOJI, engineEmoji, engineLabel } from "@/lib/analysis/prompt";
 import {
   WelcomeCard,
   PersonalityCard,
@@ -29,7 +29,7 @@ import {
   CardShell,
   THEME_AMBIENT,
 } from "./cards";
-import { Music, VolumeX, Volume2, ExternalLink } from "lucide-react";
+import { Music, VolumeX, Volume2, ExternalLink, Radio } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -61,6 +61,7 @@ interface ViewerProps {
   aiUsed: string;
   aiEmoji: string;
   analysis: Analysis;
+  spotifyTracks?: Record<string, string[]>;
 }
 
 const CARD_TITLES = [
@@ -115,132 +116,50 @@ const CARD_THEMES = [
 
 const STORY_DURATION_MS = 9000;
 
-function MusicPlayer({ analysis, onOpenPlaylist }: { analysis: Analysis; onOpenPlaylist: () => void }) {
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const oscillatorsRef = useRef<OscillatorNode[]>([]);
-  const gainNodeRef = useRef<GainNode | null>(null);
-  const [playing, setPlaying] = useState(false);
-  const [enabled, setEnabled] = useState(false);
-  const playingRef = useRef(playing);
-
-  useEffect(() => { playingRef.current = playing; }, [playing]);
-
-  const seed = useMemo(() => {
-    const username = analysis.profile.username?.toLowerCase() || "you";
-    return username.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
-  }, [analysis.profile.username]);
-
-  const baseFreq = useMemo(() => 55 * Math.pow(2, (seed % 12) / 12), [seed]);
-  const scale = useMemo(() => [1, 9/8, 5/4, 4/3, 3/2, 5/3, 15/8, 2], []);
-
-  const start = useCallback(() => {
-    if (audioCtxRef.current) return;
-    const AudioCtor = window.AudioContext || (window as typeof window & { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    const ctx = new AudioCtor();
-    audioCtxRef.current = ctx;
-    const gain = ctx.createGain();
-    gain.gain.value = 0.08;
-    gain.connect(ctx.destination);
-    gainNodeRef.current = gain;
-
-    scale.forEach((ratio) => {
-      const osc = ctx.createOscillator();
-      osc.type = "sine";
-      osc.frequency.value = baseFreq * ratio;
-      osc.connect(gain);
-      osc.start();
-      oscillatorsRef.current.push(osc);
-    });
-
-    const lfo = ctx.createOscillator();
-    lfo.type = "sine";
-    lfo.frequency.value = 0.15;
-    const lfoGain = ctx.createGain();
-    lfoGain.gain.value = 0.3;
-    lfo.connect(lfoGain).connect(gain.gain);
-    lfo.start();
-    oscillatorsRef.current.push(lfo);
-
-    playingRef.current = true;
-    setPlaying(true);
-  }, [baseFreq, scale]);
-
-  const stop = useCallback(() => {
-    oscillatorsRef.current.forEach((o) => { try { o.stop(); } catch {} });
-    oscillatorsRef.current = [];
-    if (audioCtxRef.current) {
-      audioCtxRef.current.close();
-      audioCtxRef.current = null;
-    }
-    gainNodeRef.current = null;
-    playingRef.current = false;
-    setPlaying(false);
-  }, []);
-
-  const toggle = useCallback(() => {
-    if (!enabled) { setEnabled(true); return; }
-    if (playingRef.current) stop(); else start();
-  }, [enabled, start, stop]);
-
-  useEffect(() => {
-    if (enabled && !playingRef.current) start();
-    else if (!enabled && playingRef.current) stop();
-    return () => { if (playingRef.current) stop(); };
-  }, [enabled, start, stop]);
-
-  if (!enabled) {
-    return (
-      <button
-        onClick={() => setEnabled(true)}
-        className="group inline-flex items-center gap-1.5 rounded-full bg-black/35 px-3 py-1.5 text-[11px] font-semibold text-white/70 backdrop-blur-md transition-colors hover:bg-black/50 hover:text-white"
-        aria-label="Enable ambient music"
-      >
-        <Music className="size-3.5" />
-        <span className="hidden sm:inline">Vibe</span>
-      </button>
-    );
-  }
+function MusicPlayer({
+  analysis,
+  spotifyTracks,
+  onOpenPlaylist,
+}: {
+  analysis: Analysis;
+  spotifyTracks?: Record<string, string[]>;
+  onOpenPlaylist: () => void;
+}) {
+  const username = analysis.profile.username?.toLowerCase() || "you";
+  const seed = username.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
+  const afrobeats = ["Asake", "Burna Boy", "Rema", "Wizkid", "Davido", "Tems", "Seyi Vibez", "Odumodublvck", "Ayra Starr", "Kizz Daniel", "Mavado", "Fola"];
+  const artist = afrobeats[seed % afrobeats.length];
+  const configuredTrack = spotifyTracks?.[artist]?.[0];
 
   return (
     <div className="flex items-center gap-2">
       <button
-        onClick={toggle}
-        className="grid size-8 place-items-center rounded-full bg-black/35 text-white/90 backdrop-blur-md transition-colors hover:bg-black/50"
-        aria-label={playing ? "Pause ambient" : "Play ambient"}
-      >
-        {playing ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
-      </button>
-      <button
         onClick={onOpenPlaylist}
         className="group inline-flex items-center gap-1.5 rounded-full bg-black/35 px-3 py-1.5 text-[11px] font-semibold text-white/70 backdrop-blur-md transition-colors hover:bg-black/50 hover:text-white"
-        aria-label="Open playlist"
+        aria-label="Open playlist on Spotify"
       >
-        <ExternalLink className="size-3.5" />
+        <Radio className="size-3.5 text-green-400" />
         <span className="hidden sm:inline">Playlist</span>
       </button>
-      <span className="hidden sm:inline text-[11px] text-white/50">
-        {playing ? "♪ Ambient on" : "Ambient off"}
-      </span>
+      <button
+        onClick={() => {
+          const url = configuredTrack || `https://open.spotify.com/search/${encodeURIComponent(artist)}`;
+          window.open(url, "_blank", "noopener,noreferrer");
+        }}
+        className="group inline-flex items-center gap-1.5 rounded-full bg-black/35 px-3 py-1.5 text-[11px] font-semibold text-white/70 backdrop-blur-md transition-colors hover:bg-black/50 hover:text-white"
+        aria-label={`Open ${artist} on Spotify`}
+      >
+        <Music className="size-3.5" />
+        <span className="hidden sm:inline">{artist}</span>
+      </button>
     </div>
   );
 }
 
 function EngineBadge({ engine }: { engine?: string }) {
-  if (engine === "groq")
-    return (
-      <p className="mt-3 inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.2em] text-white/60">
-        ⚡ Analyzed with Groq
-      </p>
-    );
-  if (engine === "openai")
-    return (
-      <p className="mt-3 inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.2em] text-white/60">
-        ✦ Analyzed with OpenAI
-      </p>
-    );
   return (
-    <p className="mt-3 text-[11px] uppercase tracking-[0.2em] text-white/60">
-      ⚙️ Local analysis mode
+    <p className="mt-3 inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.2em] text-white/60">
+      {engineEmoji(engine)} Analyzed with {engineLabel(engine)}
     </p>
   );
 }
@@ -365,7 +284,7 @@ function StoryProgress({
 }
 
 export default function WrappedViewer(props: ViewerProps) {
-  const { id, code, username, aiUsed, aiEmoji, analysis } = props;
+  const { id, code, username, aiUsed, aiEmoji, analysis, spotifyTracks } = props;
   const router = useRouter();
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(1);
@@ -385,7 +304,7 @@ export default function WrappedViewer(props: ViewerProps) {
   const [busy, setBusy] = useState<"download" | "share" | "download-all" | null>(null);
   const [compareOpen, setCompareOpen] = useState(false);
   const [friendCode, setFriendCode] = useState("");
-  const cardRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement | null>(null);
   const progressRef = useRef<HTMLSpanElement | null>(null);
   const elapsedRef = useRef(0);
   const pointerRef = useRef<{
@@ -528,7 +447,7 @@ export default function WrappedViewer(props: ViewerProps) {
   const onPointerDown = (e: React.PointerEvent<HTMLElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     const target = e.target as HTMLElement;
-    if (target.closest("a, button, input, textarea, select, [role='button']")) return;
+    if (target.closest(`a, button, input, textarea, select, [role="button"]`)) return;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -626,26 +545,37 @@ export default function WrappedViewer(props: ViewerProps) {
     return `${username.toLowerCase().replace(/\s+/g, "-")}-${slug}.png`;
   }, [index, username]);
 
+  const setCardRef = (node: HTMLDivElement | null) => {
+    if (node) cardRef.current = node;
+  };
+
+  const getCardShell = () => {
+    if (!cardRef.current) return null;
+    return cardRef.current.querySelector('[data-card-shell]') as HTMLDivElement | null;
+  };
+
   const downloadAll = async () => {
-    if (!cardRef.current) return;
+    const shell = getCardShell();
+    if (!shell) return;
     setBusy("download-all");
     const originalIndex = index;
     try {
       for (let i = 0; i < total; i++) {
         setIndex(i);
-        await new Promise((r) => setTimeout(r, 150));
-        if (!cardRef.current) continue;
+        await new Promise((r) => setTimeout(r, 200));
+        const currentShell = getCardShell();
+        if (!currentShell) continue;
         const slug = CARD_TITLES[i]
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/^-|-$/g, "");
         const fn = `${username.toLowerCase().replace(/\s+/g, "-")}-${slug}.png`;
-        const dataUrl = await toPng(cardRef.current, { pixelRatio: 2, cacheBust: true });
+        const dataUrl = await toPng(currentShell, { pixelRatio: 2, cacheBust: true, backgroundColor: "transparent" });
         const link = document.createElement("a");
         link.download = fn;
         link.href = dataUrl;
         link.click();
-        await new Promise((r) => setTimeout(r, 100));
+        await new Promise((r) => setTimeout(r, 150));
       }
       toast.success(`Saved all ${total} cards as PNGs!`);
     } catch {
@@ -657,12 +587,14 @@ export default function WrappedViewer(props: ViewerProps) {
   };
 
   const downloadPng = async () => {
-    if (!cardRef.current) return;
+    const shell = getCardShell();
+    if (!shell) return;
     setBusy("download");
     try {
-      const dataUrl = await toPng(cardRef.current, {
+      const dataUrl = await toPng(shell, {
         pixelRatio: 2,
         cacheBust: true,
+        backgroundColor: "transparent",
       });
       const link = document.createElement("a");
       link.download = fileName;
@@ -677,12 +609,14 @@ export default function WrappedViewer(props: ViewerProps) {
   };
 
   const shareCard = async () => {
-    if (!cardRef.current) return;
+    const shell = getCardShell();
+    if (!shell) return;
     setBusy("share");
     try {
-      const blob = await toBlob(cardRef.current, {
+      const blob = await toBlob(shell, {
         pixelRatio: 2,
         cacheBust: true,
+        backgroundColor: "transparent",
       });
       if (!blob) throw new Error("no blob");
       const file = new File([blob], fileName, { type: "image/png" });
@@ -764,7 +698,7 @@ export default function WrappedViewer(props: ViewerProps) {
     <TopWordsCard key="tw" analysis={analysis} />,
     <PetPeevesCard key="pp" analysis={analysis} />,
     <QuestionPatternsCard key="qp" analysis={analysis} />,
-    <MusicCard key="mu" analysis={analysis} />,
+    <MusicCard key="mu" analysis={analysis} spotifyTracks={spotifyTracks} />,
     <PhoneHabitsCard key="ph" analysis={analysis} />,
     <PersonalityRadarCard key="rd" analysis={analysis} />,
     <ShareCardView key="share" username={username} aiUsed={aiUsed} analysis={analysis} code={code} />,
@@ -817,7 +751,7 @@ export default function WrappedViewer(props: ViewerProps) {
               style={{ transformOrigin: "center center" }}
               className="absolute inset-0"
             >
-              <div ref={cardRef} className="h-full w-full">
+              <div ref={setCardRef} className="h-full w-full">
                 {cards[index]}
               </div>
             </motion.div>
@@ -837,7 +771,7 @@ export default function WrappedViewer(props: ViewerProps) {
               >
                 🪄 {APP_NAME}
               </Link>
-              <MusicPlayer analysis={analysis} onOpenPlaylist={() => {
+              <MusicPlayer analysis={analysis} spotifyTracks={spotifyTracks} onOpenPlaylist={() => {
                 const username = analysis.profile.username?.toLowerCase() || "you";
                 const seed = username.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
                 const afrobeats = ["Asake", "Burna Boy", "Rema", "Wizkid", "Davido", "Tems", "Seyi Vibez", "Odumodublvck", "Ayra Starr", "Kizz Daniel", "Mavado", "Fola"];

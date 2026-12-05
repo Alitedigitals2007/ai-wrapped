@@ -10,17 +10,36 @@ export const AI_OPTIONS: {
   { value: "Grok", emoji: "🚀", description: "X's witty speedster", url: "https://grok.com/" },
   { value: "DeepSeek", emoji: "🔍", description: "The sharp open researcher", url: "https://chat.deepseek.com/" },
   { value: "Perplexity", emoji: "🌐", description: "Answers with sources", url: "https://www.perplexity.ai/" },
-  { value: "Microsoft Copilot", emoji: "💼", description: "The workhorse", url: "https://copilot.microsoft.com/" },
-  { value: "Meta AI", emoji: "♾️", description: "Social-first assistant", url: "https://www.meta.ai/" },
-  { value: "Qwen", emoji: "🧮", description: "Alibaba's all-rounder", url: "https://chat.qwen.ai/" },
-  { value: "Kimi", emoji: "🌙", description: "The long-context master", url: "https://www.kimi.com/" },
   { value: "Mistral AI", emoji: "⚡", description: "Efficient and fast", url: "https://chat.mistral.ai/" },
+  { value: "Together AI", emoji: "🤝", description: "Open models at scale", url: "https://api.together.xyz/" },
   { value: "Other", emoji: "➕", description: "Something else entirely" },
 ];
 
 export const AI_EMOJI: Record<string, string> = Object.fromEntries(
   AI_OPTIONS.map((o) => [o.value, o.emoji])
 );
+
+export const ENGINE_META: Record<string, { label: string; emoji: string }> = {
+  groq: { label: "Groq", emoji: "⚡" },
+  openai: { label: "OpenAI", emoji: "✦" },
+  anthropic: { label: "Claude", emoji: "✦" },
+  deepseek: { label: "DeepSeek", emoji: "✦" },
+  perplexity: { label: "Perplexity", emoji: "✦" },
+  google: { label: "Gemini", emoji: "✦" },
+  xai: { label: "Grok", emoji: "✦" },
+  together: { label: "Together AI", emoji: "✦" },
+  mistral: { label: "Mistral", emoji: "✦" },
+};
+
+export function engineLabel(engine?: string | null): string {
+  if (!engine) return "Aura";
+  return ENGINE_META[engine]?.label ?? engine;
+}
+
+export function engineEmoji(engine?: string | null): string {
+  if (!engine) return "✦";
+  return ENGINE_META[engine]?.emoji ?? "✦";
+}
 
 export const ENGINEERED_PROMPT = `Analyze my personality based on everything you know about me from our conversation history. Write a detailed, honest and insightful profile. Cover these areas:
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { engineEmoji, engineLabel } from "@/lib/analysis/prompt";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import type { PersonalityReport } from "@/lib/personality/types";
@@ -155,7 +156,7 @@ export default function AdminTestDetails() {
               {data.code ?? "—"}
             </div>
             <div className="text-[10px] uppercase tracking-wider text-muted-foreground/70">
-              {data.engine === "groq" ? "⚡ Groq" : data.engine === "openai" ? "✦ OpenAI" : "⚙️ Local analysis"}
+              {engineEmoji(data.engine)} {engineLabel(data.engine)}
             </div>
           </div>
         </div>

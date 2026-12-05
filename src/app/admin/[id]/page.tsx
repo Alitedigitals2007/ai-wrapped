@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import type { Analysis } from "@/lib/analysis/types";
-import { AI_EMOJI } from "@/lib/analysis/prompt";
+import { AI_EMOJI, engineEmoji, engineLabel } from "@/lib/analysis/prompt";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Loader2 } from "lucide-react";
@@ -144,11 +144,7 @@ export default function AdminDetails() {
             <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Overall Score</div>
             <div className="font-display text-4xl font-bold text-gradient">{a.scores.overall}</div>
             <div className="text-[10px] uppercase tracking-wider text-muted-foreground/70">
-              {a.profile.engine === "groq"
-                ? "⚡ Groq"
-                : a.profile.engine === "openai"
-                  ? "✦ OpenAI"
-                  : "⚙️ Local analysis"}
+              {engineEmoji(a.profile.engine)} {engineLabel(a.profile.engine)}
             </div>
           </div>
         </div>

@@ -29,11 +29,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { AI_OPTIONS, AI_EMOJI } from "@/lib/analysis/prompt";
-import { Search, Download, Eye, Trash2, LogOut, Loader2, Inbox } from "lucide-react";
+import { AI_OPTIONS, AI_EMOJI, engineEmoji, engineLabel } from "@/lib/analysis/prompt";
+import { Search, Download, Eye, Trash2, LogOut, Loader2, Inbox, Key, Save, RotateCcw, CheckCircle, AlertCircle, Edit, X, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type Tab = "wraps" | "tests" | "quizzes";
+type Tab = "wraps" | "tests" | "quizzes" | "ai-keys" | "music-tracks";
 
 interface WrapRow {
   id: string;
@@ -106,6 +106,24 @@ export default function AdminDashboard() {
   const [toDelete, setToDelete] = useState<WrapRow | TestRow | QuizRow | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  const [aiKeys, setAiKeys] = useState<{ provider: string; isActive: boolean; createdAt: string; updatedAt: string }[]>([]);
+  const [aiKeysLoading, setAiKeysLoading] = useState(false);
+  const [aiKeysError, setAiKeysError] = useState<string | null>(null);
+  const [aiKeyTesting, setAiKeyTesting] = useState<string | null>(null);
+  const [deleteKeyProvider, setDeleteKeyProvider] = useState<string | null>(null);
+  const [addKeyOpen, setAddKeyOpen] = useState(false);
+  const [newKeyProvider, setNewKeyProvider] = useState("openai");
+  const [newKeyValue, setNewKeyValue] = useState("");
+  const [addKeyError, setAddKeyError] = useState<string | null>(null);
+  const [addKeyLoading, setAddKeyLoading] = useState(false);
+
+  const [musicTracks, setMusicTracks] = useState<Record<string, string[]>>({});
+  const [musicTracksLoading, setMusicTracksLoading] = useState(false);
+  const [musicTracksError, setMusicTracksError] = useState<string | null>(null);
+  const [editTrackArtist, setEditTrackArtist] = useState<string | null>(null);
+  const [editTrackUrls, setEditTrackUrls] = useState<string[]>([]);
+  const [saveTrackLoading, setSaveTrackLoading] = useState<string | null>(null);
+
   useEffect(() => {
     let cancelled = false;
     const run = async () => {
@@ -164,6 +182,145 @@ export default function AdminDashboard() {
       cancelled = true;
     };
   }, [tab, search, ai, from, to, sort, router]);
+
+  useEffect(() => {
+    if (tab !== "ai-keys") return;
+    let cancelled = false;
+    const run = async () => {
+      setAiKeysLoading(true);
+      setAiKeysError(null);
+      try {
+        const res = await fetch("/api/admin/ai-keys");
+        if (res.status === 401) {
+          router.push("/admin/login");
+          return;
+        }
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error ?? "Failed to load keys");
+        if (!cancelled) setAiKeys(data.keys ?? []);
+      } catch (err) {
+        if (!cancelled) setAiKeysError(err instanceof Error ? err.message : "Failed to load keys");
+      } finally {
+        if (!cancelled) setAiKeysLoading(false);
+      }
+    };
+    run();
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, router]);
+
+  useEffect(() => {
+    if (tab !== "music-tracks") return;
+    let cancelled = false;
+    const run = async () => {
+      setMusicTracksLoading(true);
+      setMusicTracksError(null);
+      try {
+        const res = await fetch("/api/admin/music-tracks");
+        if (res.status === 401) {
+          router.push("/admin/login");
+          return;
+        }
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error ?? "Failed to load music tracks");
+        if (!cancelled) setMusicTracks(data.tracks ?? {});
+      } catch (err) {
+        if (!cancelled) setMusicTracksError(err instanceof Error ? err.message : "Failed to load music tracks");
+      } finally {
+        if (!cancelled) setMusicTracksLoading(false);
+      }
+    };
+    run();
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, router]);
+
+  const saveMusicTracks = async (artist: string, urls: string[]) => {
+    setSaveTrackLoading(artist);
+    try {
+      const res = await fetch("/api/admin/music-tracks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ artist, urls }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Failed to save music tracks");
+      toast.success(`Saved ${artist} tracks`);
+      setMusicTracks((prev) => ({ ...prev, [artist]: urls.filter((u) => u.trim()) }));
+      setEditTrackArtist(null);
+      setEditTrackUrls([]);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to save tracks");
+    } finally {
+      setSaveTrackLoading(null);
+    }
+  };
+
+  const testKey = async (provider: string) => {
+    setAiKeyTesting(provider);
+    try {
+      const res = await fetch(`/api/admin/ai-keys/${provider}/test`, { method: "POST" });
+      const data = await res.json();
+      if (data.success) {
+        toast.success(`${provider} connection successful!`);
+      } else {
+        toast.error(data.error ?? `Failed to test ${provider}`);
+      }
+    } catch {
+      toast.error("Failed to test connection");
+    } finally {
+      setAiKeyTesting(null);
+    }
+  };
+
+  const confirmDeleteKey = async () => {
+    if (!deleteKeyProvider) return;
+    try {
+      const res = await fetch(`/api/admin/ai-keys/${deleteKeyProvider}`, { method: "DELETE" });
+      if (res.status === 401) {
+        router.push("/admin/login");
+        return;
+      }
+      if (!res.ok) throw new Error("Delete failed");
+      toast.success(`Deleted ${deleteKeyProvider} API key`);
+      setAiKeys((prev) => prev.filter((k) => k.provider !== deleteKeyProvider));
+      setDeleteKeyProvider(null);
+    } catch {
+      toast.error("Could not delete key");
+    }
+  };
+
+  const handleAddKey = async () => {
+    if (!newKeyProvider || !newKeyValue.trim()) {
+      setAddKeyError("Provider and key are required");
+      return;
+    }
+    setAddKeyLoading(true);
+    setAddKeyError(null);
+    try {
+      const res = await fetch("/api/admin/ai-keys", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider: newKeyProvider, key: newKeyValue.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Failed to save key");
+      toast.success(`Saved ${newKeyProvider} API key`);
+      setAddKeyOpen(false);
+      setNewKeyValue("");
+      setAiKeys((prev) => {
+        const exists = prev.find((k) => k.provider === newKeyProvider);
+        if (exists) return prev.map((k) => (k.provider === newKeyProvider ? data : k));
+        return [...prev, data];
+      });
+    } catch (err) {
+      setAddKeyError(err instanceof Error ? err.message : "Failed to save key");
+    } finally {
+      setAddKeyLoading(false);
+    }
+  };
 
   const confirmDelete = async () => {
     if (!toDelete) return;
@@ -326,7 +483,7 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        <div className="glass rounded-3xl p-1.5 grid grid-cols-3 gap-1 max-w-md">
+        <div className="glass rounded-3xl p-1.5 grid grid-cols-4 gap-1 max-w-xl">
           <button
             onClick={() => {
               setTab("wraps");
@@ -336,7 +493,7 @@ export default function AdminDashboard() {
               "rounded-2xl px-4 py-2.5 text-sm font-semibold transition-colors",
               tab === "wraps"
                 ? "bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-lg shadow-emerald-500/20"
-                : "text-muted-foreground hover:text-white"
+                : "text-white/60 hover:text-white"
             )}
           >
             🪄 AI Wraps
@@ -350,7 +507,7 @@ export default function AdminDashboard() {
               "rounded-2xl px-4 py-2.5 text-sm font-semibold transition-colors",
               tab === "tests"
                 ? "bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-lg shadow-emerald-500/20"
-                : "text-muted-foreground hover:text-white"
+                : "text-white/60 hover:text-white"
             )}
           >
             🧠 Tests
@@ -364,10 +521,38 @@ export default function AdminDashboard() {
               "rounded-2xl px-4 py-2.5 text-sm font-semibold transition-colors",
               tab === "quizzes"
                 ? "bg-gradient-to-r from-amber-500 to-rose-500 text-white shadow-lg shadow-amber-500/20"
-                : "text-muted-foreground hover:text-white"
+                : "text-white/60 hover:text-white"
             )}
           >
             👀 Quizzes
+          </button>
+          <button
+            onClick={() => {
+              setTab("ai-keys");
+              setSearch("");
+            }}
+            className={cn(
+              "rounded-2xl px-4 py-2.5 text-sm font-semibold transition-colors",
+              tab === "ai-keys"
+                ? "bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white shadow-lg shadow-violet-500/20"
+                : "text-white/60 hover:text-white"
+            )}
+          >
+            🔐 AI Keys
+          </button>
+          <button
+            onClick={() => {
+              setTab("music-tracks");
+              setSearch("");
+            }}
+            className={cn(
+              "rounded-2xl px-4 py-2.5 text-sm font-semibold transition-colors",
+              tab === "music-tracks"
+                ? "bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-lg shadow-pink-500/20"
+                : "text-white/60 hover:text-white"
+            )}
+          >
+            🎵 Music Tracks
           </button>
         </div>
 
@@ -566,7 +751,7 @@ export default function AdminDashboard() {
                                 : "bg-white/10 text-white/55"
                           )}
                         >
-                          {r.engine === "groq" ? "⚡ Groq" : r.engine === "openai" ? "✦ OpenAI" : "⚙️ Local"}
+                          {engineEmoji(r.engine)} {engineLabel(r.engine)}
                         </span>
                       </TableCell>
                       <TableCell className="text-muted-foreground whitespace-nowrap">{fmtDate(r.createdAt)}</TableCell>
@@ -586,6 +771,219 @@ export default function AdminDashboard() {
                 )}
               </TableBody>
             </Table>
+          ) : tab === "ai-keys" ? (
+            <div className="space-y-6">
+              <div className="glass rounded-3xl p-6">
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="font-display text-xl font-bold">AI Provider API Keys</h2>
+                  <Button
+                    onClick={() => setAddKeyOpen(true)}
+                    className="bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white hover:from-violet-400 hover:to-fuchsia-400"
+                  >
+                    <Key className="mr-2 size-4" /> Add API Key
+                  </Button>
+                </div>
+
+                {aiKeysLoading ? (
+                  <div className="flex justify-center py-12">
+                    <Loader2 className="size-8 animate-spin text-violet-400" />
+                  </div>
+                ) : aiKeysError ? (
+                  <div className="rounded-xl border border-rose-400/20 bg-rose-500/10 p-4 text-rose-200">
+                    {aiKeysError}
+                  </div>
+                ) : aiKeys.length === 0 ? (
+                  <div className="text-center py-12">
+                    <Key className="mx-auto size-16 text-white/20 mb-4" />
+                    <h3 className="font-semibold text-lg">No API keys configured</h3>
+                    <p className="mt-2 text-white/50">Add API keys for AI providers to enable real AI analysis.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {aiKeys.map((k) => (
+                      <div
+                        key={k.provider}
+                        className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] p-4 transition-colors hover:bg-white/[0.05]"
+                      >
+                        <div className="flex items-center gap-4">
+                          <div className="grid size-12 place-items-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-xl">
+                            <Key className="size-6" />
+                          </div>
+                          <div>
+                            <p className="font-semibold text-lg capitalize">{k.provider}</p>
+                            <p className="text-sm text-white/50">
+                              {k.isActive ? "Active" : "Inactive"} · Updated {fmtDate(k.updatedAt)}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => testKey(k.provider)}
+                            disabled={aiKeyTesting === k.provider}
+                            className="border-white/15 hover:border-violet-400/50 hover:bg-violet-500/10"
+                          >
+                            {aiKeyTesting === k.provider ? (
+                              <>
+                                <RotateCcw className="mr-1.5 size-3.5 animate-spin" />
+                                Testing...
+                              </>
+                            ) : (
+                              <>
+                                <RotateCcw className="mr-1.5 size-3.5" />
+                                Test
+                              </>
+                            )}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-destructive hover:bg-rose-500/10"
+                            onClick={() => setDeleteKeyProvider(k.provider)}
+                          >
+                            <Trash2 className="mr-1.5 size-4" /> Delete
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : tab === "music-tracks" ? (
+            <div className="space-y-6">
+              <div className="glass rounded-3xl p-6">
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="font-display text-xl font-bold">Music Track Spotify URLs</h2>
+                  <p className="text-sm text-white/50">Configure Spotify track URLs for each artist. These are used in the Wrapped Music Card for playable previews.</p>
+                </div>
+
+                {musicTracksLoading ? (
+                  <div className="flex justify-center py-12">
+                    <Loader2 className="size-8 animate-spin text-pink-400" />
+                  </div>
+                ) : musicTracksError ? (
+                  <div className="rounded-xl border border-rose-400/20 bg-rose-500/10 p-4 text-rose-200">
+                    {musicTracksError}
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {[
+                      "Asake", "Burna Boy", "Rema", "Wizkid", "Davido", "Tems",
+                      "Seyi Vibez", "Odumodublvck", "Ayra Starr", "Kizz Daniel",
+                      "Mavado", "Fola",
+                      "The Weeknd", "Drake", "SZA", "Travis Scott", "Tyler, The Creator", "Frank Ocean"
+                    ].map((artist) => {
+                      const urls = musicTracks[artist] || [];
+                      return (
+                        <div
+                          key={artist}
+                          className="rounded-xl border border-white/10 bg-white/[0.03] p-4 transition-colors hover:bg-white/[0.05]"
+                        >
+                          <div className="flex items-center justify-between mb-3">
+                            <h3 className="font-semibold text-lg">{artist}</h3>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setEditTrackArtist(artist);
+                                setEditTrackUrls(urls.length > 0 ? [...urls] : ["", "", "", "", ""]);
+                              }}
+                              className="border-white/15 hover:border-pink-400/50 hover:bg-pink-500/10"
+                            >
+                              {editTrackArtist === artist ? (
+                                <>
+                                  <Save className="mr-1.5 size-3.5" />
+                                  Save
+                                </>
+                              ) : (
+                                <>
+                                  <Edit className="mr-1.5 size-3.5" />
+                                  Edit
+                                </>
+                              )}
+                            </Button>
+                          </div>
+                          {editTrackArtist === artist ? (
+                            <>
+                              <div className="space-y-2">
+                                {Array.from({ length: 5 }).map((_, i) => (
+                                  <div key={i} className="flex gap-2">
+                                    <span className="w-6 text-center text-xs text-white/50">{i + 1}.</span>
+                                    <input
+                                      type="url"
+                                      value={editTrackUrls[i] || ""}
+                                      onChange={(e) => {
+                                        const newUrls = [...editTrackUrls];
+                                        newUrls[i] = e.target.value;
+                                        setEditTrackUrls(newUrls);
+                                      }}
+                                      placeholder={`Track ${i + 1} Spotify URL`}
+                                      className="flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-white placeholder:text-white/30 focus:border-pink-400/50 focus:ring-pink-400/20"
+                                    />
+                                  </div>
+                                ))}
+                              </div>
+                              <div className="flex gap-2 pt-2">
+                                <Button
+                                  size="sm"
+                                  onClick={() => saveMusicTracks(artist, editTrackUrls)}
+                                  disabled={saveTrackLoading === artist}
+                                  className="bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-400 hover:to-rose-400"
+                                >
+                                  {saveTrackLoading === artist ? (
+                                    <>
+                                      <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                                      Saving...
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Save className="mr-1.5 size-3.5" />
+                                      Save Changes
+                                    </>
+                                  )}
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    setEditTrackArtist(null);
+                                    setEditTrackUrls([]);
+                                  }}
+                                  className="text-white/60 hover:text-white"
+                                >
+                                  <X className="mr-1.5 size-3.5" /> Cancel
+                                </Button>
+                              </div>
+                            </>
+                          ) : (
+                            <>
+                              {urls.length > 0 && (
+                                <div className="mt-3 flex flex-wrap gap-1.5">
+                                  {urls.map((url, i) => (
+                                    <a
+                                      key={i}
+                                      href={url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20"
+                                    >
+                                      <ExternalLink className="size-3" />
+                                      Track {i + 1}
+                                    </a>
+                                  ))}
+                                </div>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
           ) : (
             <Table>
               <TableHeader>
@@ -658,7 +1056,6 @@ export default function AdminDashboard() {
             </Table>
           )}
         </div>
-
         <p className="pt-4 text-center text-xs text-white/35">
           Built by <span className="font-semibold text-muted-foreground">Alite</span> · Aura Admin
         </p>
@@ -688,6 +1085,87 @@ export default function AdminDashboard() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setToDelete(null)}>Cancel</Button>
             <Button variant="destructive" onClick={confirmDelete} disabled={deleting}>
+              {deleting ? "Deleting..." : "Delete"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={addKeyOpen} onOpenChange={(open) => !open && (setAddKeyOpen(false), setAddKeyError(null), setNewKeyValue(""))}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add AI Provider API Key</DialogTitle>
+            <DialogDescription>
+              Enter an API key for the selected provider. The key will be encrypted and stored securely.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="provider" className="block text-sm font-medium text-white/60 mb-2">
+                Provider
+              </label>
+              <select
+                id="provider"
+                value={newKeyProvider}
+                onChange={(e) => setNewKeyProvider(e.target.value)}
+                className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-white placeholder:text-white/30 focus:border-violet-400/50 focus:ring-violet-400/20"
+              >
+                <option value="openai">OpenAI (GPT-4, GPT-3.5)</option>
+                <option value="anthropic">Anthropic (Claude)</option>
+                <option value="groq">Groq (Llama, Mixtral)</option>
+                <option value="deepseek">DeepSeek</option>
+                <option value="perplexity">Perplexity</option>
+                <option value="google">Google (Gemini)</option>
+                <option value="xai">xAI (Grok)</option>
+                <option value="together">Together AI</option>
+                <option value="mistral">Mistral AI</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="key" className="block text-sm font-medium text-white/60 mb-2">
+                API Key
+              </label>
+              <input
+                id="key"
+                type="password"
+                value={newKeyValue}
+                onChange={(e) => setNewKeyValue(e.target.value)}
+                placeholder="sk-... or your API key"
+                className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-white placeholder:text-white/30 focus:border-violet-400/50 focus:ring-violet-400/20"
+                autoFocus
+              />
+            </div>
+            {addKeyError && (
+              <p className="text-sm text-rose-300">{addKeyError}</p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setAddKeyOpen(false); setAddKeyError(null); setNewKeyValue(""); }}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleAddKey}
+              disabled={addKeyLoading}
+              className="bg-gradient-to-r from-violet-500 to-fuchsia-500 hover:from-violet-400 hover:to-fuchsia-400"
+            >
+              {addKeyLoading ? "Saving..." : "Save Key"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!deleteKeyProvider} onOpenChange={(open) => !open && setDeleteKeyProvider(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete API Key?</DialogTitle>
+            <DialogDescription>
+              This will permanently delete the <span className="font-semibold capitalize">{deleteKeyProvider}</span> API key.
+              This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteKeyProvider(null)}>Cancel</Button>
+            <Button variant="destructive" onClick={confirmDeleteKey} disabled={deleting}>
               {deleting ? "Deleting..." : "Delete"}
             </Button>
           </DialogFooter>

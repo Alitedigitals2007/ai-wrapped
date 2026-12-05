@@ -173,3 +173,24 @@ model FinSightRiskScore {
   @@index([statementId])
   @@map("finsight_risk_scores")
 }
+
+model AiProviderKey {
+  id          String   @id @default(cuid())
+  provider    String   @unique
+  encryptedKey String
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("ai_provider_keys")
+}
+
+model MusicTrack {
+  id        String   @id @default(cuid())
+  artist    String   @unique
+  urls      String[]
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("music_tracks")
+}

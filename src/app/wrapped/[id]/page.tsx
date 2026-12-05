@@ -46,6 +46,14 @@ export default async function WrappedPage({
 
   const analysis = mergeAnalysis(submission.analysisJson as Partial<Analysis>);
 
+  let spotifyTracks: Record<string, string[]> | undefined;
+  try {
+    const rows = await prisma.musicTrack.findMany();
+    spotifyTracks = Object.fromEntries(rows.map((row) => [row.artist, row.urls]));
+  } catch {
+    spotifyTracks = undefined;
+  }
+
   return (
     <WrappedViewer
       id={submission.id}
@@ -54,6 +62,7 @@ export default async function WrappedPage({
       aiUsed={submission.aiUsed}
       aiEmoji={AI_EMOJI[submission.aiUsed] ?? "🤖"}
       analysis={analysis}
+      spotifyTracks={spotifyTracks}
     />
   );
 }

@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { toPng, toBlob } from "html-to-image";
 import { toast } from "sonner";
 import type { PersonalityReport } from "@/lib/personality/types";
+import { engineEmoji, engineLabel } from "@/lib/analysis/prompt";
 import { CardShell, CardLabel } from "@/components/wrapped/cards";
 import { Button } from "@/components/ui/button";
 import {
@@ -48,21 +49,9 @@ const CARD_TITLES = [
 ];
 
 function EngineBadge({ engine }: { engine: string | null }) {
-  if (engine === "groq")
-    return (
-      <p className="mt-3 text-[11px] uppercase tracking-[0.2em] text-white/60">
-        ⚡ Report written with Groq
-      </p>
-    );
-  if (engine === "openai")
-    return (
-      <p className="mt-3 text-[11px] uppercase tracking-[0.2em] text-white/60">
-        ✦ Report written with OpenAI
-      </p>
-    );
   return (
     <p className="mt-3 text-[11px] uppercase tracking-[0.2em] text-white/60">
-      ⚙️ Built with our local analyzer
+      {engineEmoji(engine)} Report written with {engineLabel(engine)}
     </p>
   );
 }

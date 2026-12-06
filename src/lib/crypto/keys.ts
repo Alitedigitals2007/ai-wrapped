@@ -7,10 +7,17 @@ const ALGORITHM = "aes-256-gcm";
 const IV_LENGTH = 12;
 const SALT_LENGTH = 16;
 const KEY_LENGTH = 32;
-const MASTER_KEY = process.env.API_KEY_MASTER_KEY ?? "dev-master-key-change-in-production";
+
+function masterSecret(): string {
+  return (
+    process.env.API_KEY_MASTER_KEY ||
+    process.env.SESSION_SECRET ||
+    "dev-master-key-change-in-production"
+  );
+}
 
 async function deriveKey(salt: Buffer): Promise<Buffer> {
-  return scryptAsync(MASTER_KEY, salt, KEY_LENGTH) as Promise<Buffer>;
+  return scryptAsync(masterSecret() + ":ai-provider-keys", salt, KEY_LENGTH) as Promise<Buffer>;
 }
 
 export async function encryptApiKey(plaintext: string): Promise<string> {

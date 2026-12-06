@@ -165,6 +165,15 @@ async function tryAnalyze(provider: EngineProvider, apiKey: string, input: { use
   }
 }
 
+function shuffle<T>(items: T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 export async function analyzeWithLLM(input: {
   username: string;
   aiUsed: string;
@@ -172,19 +181,26 @@ export async function analyzeWithLLM(input: {
 }): Promise<{ analysis: Analysis; provider: EngineProvider } | null> {
   const availableProviders: EngineProvider[] = ["groq", "openai", "anthropic", "deepseek", "perplexity", "google", "xai", "together", "mistral"];
 
-  let hasAnyKey = false;
-  let hasActiveKey = false;
+  const allKeys = await prisma.aiProviderKey.findMany();
+  const keyByProvider = new Map(
+    allKeys
+      .filter((k) => (availableProviders as string[]).includes(k.provider))
+      .map((k) => [k.provider, k])
+  );
+
+  if (keyByProvider.size === 0) return null;
+
+  const activeProviders = availableProviders.filter((p) => keyByProvider.get(p)?.isActive);
+  if (activeProviders.length === 0) {
+    throw new AnalysisConfigError(
+      "AI provider keys exist but are inactive. Activate one in the admin dashboard (AI Keys tab)."
+    );
+  }
+
   const failedProviders: string[] = [];
 
-  for (const provider of availableProviders) {
-    const keyRecord = await prisma.aiProviderKey.findUnique({
-      where: { provider },
-    });
-    if (!keyRecord) continue;
-    hasAnyKey = true;
-    if (!keyRecord.isActive) continue;
-
-    hasActiveKey = true;
+  for (const provider of shuffle(activeProviders)) {
+    const keyRecord = keyByProvider.get(provider)!;
     try {
       const apiKey = await decryptApiKey(keyRecord.encryptedKey);
       const result = await tryAnalyze(provider, apiKey, input);
@@ -196,13 +212,7 @@ export async function analyzeWithLLM(input: {
     }
   }
 
-  if (!hasAnyKey) return null;
-  if (!hasActiveKey) {
-    throw new AnalysisConfigError(
-      "AI provider keys exist but are inactive. Activate one in the admin dashboard (AI Keys tab)."
-    );
-  }
   throw new AnalysisConfigError(
-    `AI analysis failed with all configured providers (${failedProviders.join(", ")}). Check the API key in the admin dashboard and try again.`
+    `AI analysis failed with all configured providers (${failedProviders.join(", ")}). Check the API keys in the admin dashboard and try again.`
   );
 }

@@ -72,31 +72,16 @@ function CardBackground({ theme }: { theme: ThemeKey }) {
   return (
     <>
       <div className="absolute inset-0" style={{ backgroundColor: p.bg }} />
-      {/* Subtle radial glow from top-right */}
+      {/* Single subtle accent glow */}
       <div
         aria-hidden
-        className="absolute -top-20 -right-20 size-[60%] rounded-full blur-[200px] opacity-20"
+        className="absolute -top-24 -right-24 size-[50%] rounded-full blur-[200px] opacity-10"
         style={{ backgroundColor: p.accent }}
       />
-      {/* Diagonal accent band */}
+      {/* Bottom vignette only */}
       <div
         aria-hidden
-        className="absolute -top-40 right-0 h-[140%] w-32 origin-top-right rotate-[-22deg]"
-        style={{ background: `linear-gradient(90deg, ${p.accentSoft} 0%, transparent 60%)` }}
-      />
-      {/* Fine grain */}
-      <div
-        aria-hidden
-        className="absolute inset-0 opacity-[0.03]"
-        style={{
-          backgroundImage: "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E\")",
-          backgroundSize: "256px 256px",
-        }}
-      />
-      {/* Bottom vignette for text legibility */}
-      <div
-        aria-hidden
-        className="absolute bottom-0 left-0 right-0 h-[40%]"
+        className="absolute bottom-0 left-0 right-0 h-[30%]"
         style={{ background: `linear-gradient(to top, ${p.bg} 0%, transparent 100%)` }}
       />
     </>
@@ -164,11 +149,11 @@ function CardShell({ children, theme, className }: { children: React.ReactNode; 
   return (
     <div
       data-card-shell
-      style={{ "--accent": p.accent, "--accent-soft": p.accentSoft } as React.CSSProperties}
-      className={cn("relative h-full w-full overflow-hidden", className)}
+      style={{ "--accent": p.accent } as React.CSSProperties}
+      className={cn("relative h-full w-full overflow-hidden bg-black", className)}
     >
       <CardBackground theme={theme} />
-      <div data-card-content className="relative flex h-full flex-col p-6 md:p-8 pb-28 overflow-y-auto">
+      <div data-card-content className="relative flex h-full flex-col p-4 md:p-6 pb-20 overflow-y-auto">
         {children}
       </div>
     </div>
@@ -184,8 +169,7 @@ function CardShell({ children, theme, className }: { children: React.ReactNode; 
 
 function CardLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.24em] text-white/60">
-      <span className="h-px w-6 bg-white/20" />
+    <div className="font-mono text-[9px] uppercase tracking-[0.2em] text-white/50 mb-2">
       {children}
     </div>
   );
@@ -241,14 +225,9 @@ function WelcomeCard({ username, aiUsed, aiEmoji, date }: { username: string; ai
       <div className="flex h-full flex-col justify-between">
         <SectionLabel>{WRAPPED_FEATURE_NAME} · {date}</SectionLabel>
         <div className="text-center flex-1 flex flex-col justify-center items-center">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5, ease: "easeOut" }}
-            className="mx-auto mb-6 grid size-20 place-items-center rounded-xl border border-white/20 bg-white/5 text-4xl"
-          >
+          <div className="mx-auto mb-6 grid size-20 place-items-center rounded-xl border border-white/10 bg-white/5 text-4xl">
             {aiEmoji}
-          </motion.div>
+          </div>
           <Headline>{username}</Headline>
           <Divider />
           <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.25em] text-white/55">
@@ -299,17 +278,11 @@ function ThinkingCard({ analysis }: { analysis: Analysis }) {
         <SectionLabel>How You Think</SectionLabel>
         <Headline>Your thinking <Highlight>style</Highlight></Headline>
         <div className="mt-4 space-y-2">
-          {rows.map(([label, value], i) => (
-            <motion.div
-              key={label}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.05 + i * 0.05, duration: 0.3 }}
-              className="p-3 rounded-lg bg-white/5 border border-white/8"
-            >
+          {rows.map(([label, value]) => (
+            <div key={label} className="p-3 rounded-lg bg-white/5 border border-white/8">
               <div className="font-mono text-[9px] uppercase tracking-[0.15em] text-white/35">{label}</div>
               <div className="mt-0.5 font-medium leading-snug">{value}</div>
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>
@@ -421,18 +394,15 @@ function InterestsCard({ analysis }: { analysis: Analysis }) {
         <Headline>What you&apos;re <Highlight>into</Highlight></Headline>
         <div className="mt-4 flex flex-wrap gap-1.5">
           {interests.topTopics.slice(0, 10).map((t, i) => (
-            <motion.span
+            <span
               key={t}
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.03 + i * 0.03, duration: 0.25 }}
               className={cn(
                 "rounded-md px-2.5 py-1.5 text-sm font-semibold",
                 i < 3 ? "bg-white text-black" : "border border-white/15 bg-white/5 text-white/85"
               )}
             >
               {t}
-            </motion.span>
+            </span>
           ))}
         </div>
         <div className="mt-auto grid grid-cols-2 gap-2 pt-6">
@@ -458,16 +428,10 @@ function StrengthsCard({ analysis }: { analysis: Analysis }) {
         <Headline>What makes you <Highlight>great</Highlight></Headline>
         <div className="mt-4 border-t border-white/8">
           {analysis.strengths.map((s, i) => (
-            <motion.div
-              key={s}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.04 + i * 0.04, duration: 0.25 }}
-              className="flex items-center gap-3 py-3 border-b border-white/5 last:border-0"
-            >
+            <div key={s} className="flex items-center gap-3 py-3 border-b border-white/5 last:border-0">
               <span className="font-mono text-[11px] text-white/25 w-6 text-right">{String(i + 1).padStart(2, "0")}</span>
               <span className="font-display text-base font-semibold">{s}</span>
-            </motion.div>
+            </div>
           ))}
         </div>
         <div className="mt-auto pt-6">
@@ -498,20 +462,14 @@ function FunFactsCard({ analysis }: { analysis: Analysis }) {
         <SectionLabel>Fun Facts</SectionLabel>
         <Headline>The <Highlight>fun</Highlight> stuff</Headline>
         <div className="mt-4 border-t border-white/8">
-          {rows.map(([label, value, emoji], i) => (
-            <motion.div
-              key={label}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.04 + i * 0.04, duration: 0.25 }}
-              className="flex gap-3 py-3 border-b border-white/5 last:border-0"
-            >
+          {rows.map(([label, value, emoji]) => (
+            <div key={label} className="flex gap-3 py-3 border-b border-white/5 last:border-0">
               <span className="text-lg leading-none">{emoji}</span>
               <div className="min-w-0 flex-1">
                 <div className="font-mono text-[9px] uppercase tracking-[0.15em] text-white/35">{label}</div>
                 <div className="mt-0.5 text-sm font-medium leading-snug">{value}</div>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>
@@ -527,19 +485,13 @@ function AchievementsCard({ analysis }: { analysis: Analysis }) {
         <Headline>Your <Highlight>badges</Highlight></Headline>
         <div className="mt-4 grid grid-cols-2 gap-2">
           {analysis.achievements.map((a, i) => (
-            <motion.div
-              key={a}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.03 + i * 0.04, duration: 0.25 }}
-              className="flex min-h-[100px] flex-col justify-between rounded-lg border border-white/10 bg-white/5 p-4"
-            >
+            <div key={a} className="flex min-h-[100px] flex-col justify-between rounded-lg border border-white/10 bg-white/5 p-4">
               <span className="font-mono text-[10px] text-white/25">{String(i + 1).padStart(2, "0")}</span>
               <div className="mt-3">
                 <span className="text-base">🏅</span>
                 <div className="mt-1 text-sm font-semibold leading-tight">{a}</div>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>
@@ -562,12 +514,7 @@ function CareerCard({ analysis }: { analysis: Analysis }) {
         <Headline>Built for <Highlight>this</Highlight></Headline>
         <div className="mt-4 space-y-4">
           {matches.map((item, i) => (
-            <motion.div
-              key={item.career}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.04 + i * 0.05, duration: 0.3 }}
-            >
+            <div key={item.career}>
               <div className="flex items-baseline justify-between gap-3 mb-1.5">
                 <div className="flex items-baseline gap-3 min-w-0">
                   <span className="font-mono text-[10px] text-white/25">0{i + 1}</span>
@@ -576,9 +523,9 @@ function CareerCard({ analysis }: { analysis: Analysis }) {
                 <span className="font-mono text-[11px] tabular-nums text-white/50">{item.score}%</span>
               </div>
               <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
-                <motion.div className="h-full rounded-full bg-white" initial={{ width: 0 }} animate={{ width: `${item.score}%` }} transition={{ duration: 0.6, delay: 0.1 + i * 0.1, ease: "easeOut" }} />
+                <div className="h-full rounded-full bg-white" style={{ width: `${item.score}%` }} />
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
         <div className="mt-auto grid grid-cols-2 gap-2 pt-6">
@@ -611,20 +558,14 @@ function PredictionsCard({ analysis }: { analysis: Analysis }) {
         <SectionLabel>Looking Ahead</SectionLabel>
         <Headline>Your <Highlight>future</Highlight></Headline>
         <div className="mt-4 border-t border-white/8">
-          {items.map((item, i) => (
-            <motion.div
-              key={item.label}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.04 + i * 0.04, duration: 0.25 }}
-              className="flex gap-3 py-3 border-b border-white/5 last:border-0"
-            >
+          {items.map((item) => (
+            <div key={item.label} className="flex gap-3 py-3 border-b border-white/5 last:border-0">
               <span className="text-lg leading-none shrink-0">{item.emoji}</span>
               <div className="min-w-0 flex-1">
                 <div className="font-mono text-[9px] uppercase tracking-[0.15em] text-white/35">{item.label}</div>
                 <div className="mt-0.5 text-sm font-medium leading-snug">{item.value}</div>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>
@@ -644,11 +585,8 @@ function TopWordsCard({ analysis }: { analysis: Analysis }) {
         <Headline>Top <Highlight>20 words</Highlight></Headline>
         <div className="mt-6 flex-1 flex flex-wrap items-center justify-center gap-1.5">
           {topWords.map((w, i) => (
-            <motion.span
+            <span
               key={w}
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.02 * i, duration: 0.25 }}
               className={cn(
                 "rounded-md font-display font-bold select-none",
                 i === 0 ? "bg-white px-3 py-1.5 text-2xl text-black" :
@@ -658,7 +596,7 @@ function TopWordsCard({ analysis }: { analysis: Analysis }) {
               )}
             >
               {w}
-            </motion.span>
+            </span>
           ))}
         </div>
         <p className="border-t border-white/8 pt-4 font-mono text-[9px] uppercase tracking-[0.2em] text-white/35">
@@ -685,16 +623,10 @@ function PetPeevesCard({ analysis: _analysis }: { analysis: Analysis }) {
         <Headline>Things that make me <Highlight>grumpy</Highlight></Headline>
         <div className="mt-4 border-t border-white/8">
           {peeves.map((p, i) => (
-            <motion.div
-              key={p}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.04 + i * 0.04, duration: 0.25 }}
-              className="flex gap-3 py-3 border-b border-white/5 last:border-0"
-            >
+            <div key={p} className="flex gap-3 py-3 border-b border-white/5 last:border-0">
               <span className="font-mono text-[10px] text-white/25 shrink-0">{String(i + 1).padStart(2, "0")}</span>
               <span className="text-sm font-medium leading-snug">{p}</span>
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>
@@ -717,20 +649,14 @@ function QuestionPatternsCard({ analysis }: { analysis: Analysis }) {
         <SectionLabel>Question DNA</SectionLabel>
         <Headline>Your prompt <Highlight>patterns</Highlight></Headline>
         <div className="mt-4 border-t border-white/8">
-          {items.map((item, i) => (
-            <motion.div
-              key={item.label}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.04 + i * 0.04, duration: 0.25 }}
-              className="flex gap-3 py-3 border-b border-white/5 last:border-0"
-            >
+          {items.map((item) => (
+            <div key={item.label} className="flex gap-3 py-3 border-b border-white/5 last:border-0">
               <span className="text-lg leading-none shrink-0">{item.emoji}</span>
               <div className="min-w-0">
                 <div className="font-mono text-[9px] uppercase tracking-[0.15em] text-white/35">{item.label}</div>
                 <div className="mt-0.5 text-sm font-medium leading-snug">{item.value}</div>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>
@@ -949,19 +875,13 @@ function PhoneHabitsCard({ analysis }: { analysis: Analysis }) {
         <Headline>How you <Highlight>use AI</Highlight> daily</Headline>
         <div className="mt-4 grid grid-cols-2 gap-2">
           {habits.map((h, i) => (
-            <motion.div
-              key={h.label}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.03 + i * 0.04, duration: 0.25 }}
-              className={cn("rounded-lg border border-white/10 bg-white/5 p-4", i === 0 && "col-span-2")}
-            >
+            <div key={h.label} className={cn("rounded-lg border border-white/10 bg-white/5 p-4", i === 0 && "col-span-2")}>
               <div className="font-mono text-[9px] uppercase tracking-[0.15em] text-white/35">{h.label}</div>
               <div className="mt-1 flex items-baseline gap-2">
                 <span className="text-base">{h.emoji}</span>
                 <span className="font-display text-base font-bold leading-snug">{h.value}</span>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
         <div className="mt-auto pt-4 border-t border-white/8">

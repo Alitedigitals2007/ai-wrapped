@@ -56,9 +56,14 @@ const CARD_ORDER: { key: string; theme: ThemeKey; title: string; caption: string
   { key: "tw", theme: "communication", title: "Top 20 Words",    caption: "Your vocabulary" },
   { key: "pp", theme: "fun",           title: "Pet Peeves",      caption: "Things that make you grumpy" },
   { key: "qp", theme: "interests",     title: "Question DNA",    caption: "Your prompt patterns" },
+  { key: "ms", theme: "communication", title: "Messages Sent",   caption: "Total messages you sent" },
+  { key: "mr", theme: "communication", title: "Messages Received", caption: "Total AI responses" },
+  { key: "ie", theme: "fun",           title: "Ideas Explored",  caption: "Unique topics explored" },
+  { key: "tf", theme: "strengths",     title: "Top Features",    caption: "AI features you used most" },
+  { key: "tt", theme: "interests",     title: "Top Topics",      caption: "Your conversation topics" },
   { key: "ph", theme: "scores",        title: "Phone Habits",    caption: "How you use AI daily" },
   { key: "rd", theme: "thinking",      title: "Personality Radar", caption: "Your dimensions visualized" },
-  { key: "sm", theme: "share",         title: "Summary",         caption: "17 cards · Your full wrapped journey at a glance" },
+  { key: "sm", theme: "share",         title: "Summary",         caption: "22 cards · Your full wrapped journey at a glance" },
 ];
 
 const STORY_DURATION_MS = 8500;
@@ -1081,5 +1086,87 @@ function SummaryCardView({ analysis }: { analysis: Analysis }) {
   );
 }
 
-export { CARD_ORDER, STORY_DURATION_MS, CardShell, CardLabel, Tile, TileLabel, LevelDots, PALETTE, extractSpotifyTrackId, WelcomeCard, PersonalityCard, ThinkingCard, ScoresCard, CommunicationCard, InterestsCard, StrengthsCard, FunFactsCard, AchievementsCard, CareerCard, PredictionsCard, TopWordsCard, PetPeevesCard, QuestionPatternsCard, MusicCard, PhoneHabitsCard, PersonalityRadarCard, SummaryCardView };
+// ============================================
+// NEW METRIC CARDS
+// ============================================
+
+function MessagesSentCard({ analysis }: { analysis: Analysis }) {
+  const s = analysis.summary;
+  return (
+    <CardShell theme="communication">
+      <div className="flex h-full flex-col items-center justify-center text-center">
+        <SectionLabel>Messages</SectionLabel>
+        <Headline>Messages <Highlight>Sent</Highlight></Headline>
+        <div className="mt-8 font-display text-6xl font-bold text-white/90">{s.messagesSent}</div>
+        <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.2em] text-white/50">Total messages you sent</p>
+      </div>
+    </CardShell>
+  );
+}
+
+function MessagesReceivedCard({ analysis }: { analysis: Analysis }) {
+  const s = analysis.summary;
+  return (
+    <CardShell theme="communication">
+      <div className="flex h-full flex-col items-center justify-center text-center">
+        <SectionLabel>Messages</SectionLabel>
+        <Headline>Messages <Highlight>Received</Highlight></Headline>
+        <div className="mt-8 font-display text-6xl font-bold text-white/90">{s.messagesReceived}</div>
+        <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.2em] text-white/50">Total AI responses received</p>
+      </div>
+    </CardShell>
+  );
+}
+
+function IdeasExploredCard({ analysis }: { analysis: Analysis }) {
+  const s = analysis.summary;
+  return (
+    <CardShell theme="fun">
+      <div className="flex h-full flex-col items-center justify-center text-center">
+        <SectionLabel>Ideas</SectionLabel>
+        <Headline>Ideas <Highlight>Explored</Highlight></Headline>
+        <div className="mt-8 font-display text-6xl font-bold text-white/90">{s.ideasExplored}</div>
+        <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.2em] text-white/50">Unique topics & ideas explored</p>
+      </div>
+    </CardShell>
+  );
+}
+
+function TopFeaturesCard({ analysis }: { analysis: Analysis }) {
+  const s = analysis.summary;
+  return (
+    <CardShell theme="strengths">
+      <div className="flex h-full flex-col items-center justify-center text-center">
+        <SectionLabel>Features</SectionLabel>
+        <Headline>Top <Highlight>Features</Highlight></Headline>
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
+          {s.topFeatures.slice(0, 8).map((f, i) => (
+            <Chip key={i} variant="strong" className="text-sm">{f}</Chip>
+          ))}
+        </div>
+        <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.2em] text-white/50">AI features you used most</p>
+      </div>
+    </CardShell>
+  );
+}
+
+function TopTopicsCard({ analysis }: { analysis: Analysis }) {
+  const s = analysis.summary;
+  return (
+    <CardShell theme="interests">
+      <div className="flex h-full flex-col items-center justify-center text-center">
+        <SectionLabel>Topics</SectionLabel>
+        <Headline>Top <Highlight>Topics</Highlight></Headline>
+        <div className="mt-8 flex flex-wrap justify-center gap-2">
+          {s.topTopics.slice(0, 12).map((t, i) => (
+            <Chip key={i} variant="default" className="text-sm">{t}</Chip>
+          ))}
+        </div>
+        <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.2em] text-white/50">Your conversation topics</p>
+      </div>
+    </CardShell>
+  );
+}
+
+export { CARD_ORDER, STORY_DURATION_MS, CardShell, CardLabel, Tile, TileLabel, LevelDots, PALETTE, extractSpotifyTrackId, WelcomeCard, PersonalityCard, ThinkingCard, ScoresCard, CommunicationCard, InterestsCard, StrengthsCard, FunFactsCard, AchievementsCard, CareerCard, PredictionsCard, TopWordsCard, PetPeevesCard, QuestionPatternsCard, MusicCard, PhoneHabitsCard, PersonalityRadarCard, SummaryCardView, MessagesSentCard, MessagesReceivedCard, IdeasExploredCard, TopFeaturesCard, TopTopicsCard };
 export type { ThemeKey };

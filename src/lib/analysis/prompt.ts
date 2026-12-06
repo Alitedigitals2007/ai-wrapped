@@ -29,6 +29,7 @@ export const ENGINE_META: Record<string, { label: string; emoji: string }> = {
   xai: { label: "Grok", emoji: "✦" },
   together: { label: "Together AI", emoji: "✦" },
   mistral: { label: "Mistral", emoji: "✦" },
+  cerebras: { label: "Cerebras", emoji: "⚡" },
 };
 
 export function engineLabel(engine?: string | null): string {

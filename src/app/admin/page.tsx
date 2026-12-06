@@ -106,14 +106,15 @@ export default function AdminDashboard() {
   const [toDelete, setToDelete] = useState<WrapRow | TestRow | QuizRow | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const [aiKeys, setAiKeys] = useState<{ provider: string; isActive: boolean; createdAt: string; updatedAt: string }[]>([]);
+  const [aiKeys, setAiKeys] = useState<{ id: string; provider: string; label: string | null; isActive: boolean; createdAt: string; updatedAt: string }[]>([]);
   const [aiKeysLoading, setAiKeysLoading] = useState(false);
   const [aiKeysError, setAiKeysError] = useState<string | null>(null);
   const [aiKeyTesting, setAiKeyTesting] = useState<string | null>(null);
-  const [deleteKeyProvider, setDeleteKeyProvider] = useState<string | null>(null);
+  const [deleteKeyId, setDeleteKeyId] = useState<string | null>(null);
   const [addKeyOpen, setAddKeyOpen] = useState(false);
   const [newKeyProvider, setNewKeyProvider] = useState("openai");
   const [newKeyValue, setNewKeyValue] = useState("");
+  const [newKeyLabel, setNewKeyLabel] = useState("");
   const [addKeyError, setAddKeyError] = useState<string | null>(null);
   const [addKeyLoading, setAddKeyLoading] = useState(false);
 
@@ -123,6 +124,12 @@ export default function AdminDashboard() {
   const [editTrackArtist, setEditTrackArtist] = useState<string | null>(null);
   const [editTrackUrls, setEditTrackUrls] = useState<string[]>([]);
   const [saveTrackLoading, setSaveTrackLoading] = useState<string | null>(null);
+
+  const deleteKeyDisplayName =
+    aiKeys.find((k) => k.id === deleteKeyId)?.label?.trim() ||
+    aiKeys.find((k) => k.id === deleteKeyId)?.provider ||
+    "key";
+
 
   useEffect(() => {
     let cancelled = false;
@@ -258,15 +265,15 @@ export default function AdminDashboard() {
     }
   };
 
-  const testKey = async (provider: string) => {
-    setAiKeyTesting(provider);
+  const testKey = async (id: string, name: string) => {
+    setAiKeyTesting(id);
     try {
-      const res = await fetch(`/api/admin/ai-keys/${provider}/test`, { method: "POST" });
+      const res = await fetch(`/api/admin/ai-keys/${id}/test`, { method: "POST" });
       const data = await res.json();
       if (data.success) {
-        toast.success(`${provider} connection successful!`);
+        toast.success(`${name} connection successful!`);
       } else {
-        toast.error(data.error ?? `Failed to test ${provider}`);
+        toast.error(data.error ?? `Failed to test ${name}`);
       }
     } catch {
       toast.error("Failed to test connection");
@@ -276,17 +283,19 @@ export default function AdminDashboard() {
   };
 
   const confirmDeleteKey = async () => {
-    if (!deleteKeyProvider) return;
+    if (!deleteKeyId) return;
+    const key = aiKeys.find((k) => k.id === deleteKeyId);
+    const name = key?.label?.trim() || key?.provider || "key";
     try {
-      const res = await fetch(`/api/admin/ai-keys/${deleteKeyProvider}`, { method: "DELETE" });
+      const res = await fetch(`/api/admin/ai-keys/${deleteKeyId}`, { method: "DELETE" });
       if (res.status === 401) {
         router.push("/admin/login");
         return;
       }
       if (!res.ok) throw new Error("Delete failed");
-      toast.success(`Deleted ${deleteKeyProvider} API key`);
-      setAiKeys((prev) => prev.filter((k) => k.provider !== deleteKeyProvider));
-      setDeleteKeyProvider(null);
+      toast.success(`Deleted ${name} API key`);
+      setAiKeys((prev) => prev.filter((k) => k.id !== deleteKeyId));
+      setDeleteKeyId(null);
     } catch {
       toast.error("Could not delete key");
     }
@@ -300,21 +309,23 @@ export default function AdminDashboard() {
     setAddKeyLoading(true);
     setAddKeyError(null);
     try {
+      const label = newKeyLabel.trim();
       const res = await fetch("/api/admin/ai-keys", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ provider: newKeyProvider, key: newKeyValue.trim() }),
+        body: JSON.stringify({
+          provider: newKeyProvider,
+          key: newKeyValue.trim(),
+          label: label || undefined,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Failed to save key");
-      toast.success(`Saved ${newKeyProvider} API key`);
+      toast.success(`Saved ${label || newKeyProvider} API key`);
       setAddKeyOpen(false);
       setNewKeyValue("");
-      setAiKeys((prev) => {
-        const exists = prev.find((k) => k.provider === newKeyProvider);
-        if (exists) return prev.map((k) => (k.provider === newKeyProvider ? data : k));
-        return [...prev, data];
-      });
+      setNewKeyLabel("");
+      setAiKeys((prev) => [...prev, data]);
     } catch (err) {
       setAddKeyError(err instanceof Error ? err.message : "Failed to save key");
     } finally {
@@ -800,53 +811,56 @@ export default function AdminDashboard() {
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {aiKeys.map((k) => (
-                      <div
-                        key={k.provider}
-                        className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] p-4 transition-colors hover:bg-white/[0.05]"
-                      >
-                        <div className="flex items-center gap-4">
-                          <div className="grid size-12 place-items-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-xl">
-                            <Key className="size-6" />
+                    {aiKeys.map((k) => {
+                      const displayName = k.label?.trim() || k.provider;
+                      return (
+                        <div
+                          key={k.id}
+                          className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] p-4 transition-colors hover:bg-white/[0.05]"
+                        >
+                          <div className="flex items-center gap-4">
+                            <div className="grid size-12 place-items-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-xl">
+                              <Key className="size-6" />
+                            </div>
+                            <div>
+                              <p className={`font-semibold text-lg ${k.label ? "" : "capitalize"}`}>{displayName}</p>
+                              <p className="text-sm text-white/50">
+                                <span className="capitalize">{k.provider}</span> · {k.isActive ? "Active" : "Inactive"} · Updated {fmtDate(k.updatedAt)}
+                              </p>
+                            </div>
                           </div>
-                          <div>
-                            <p className="font-semibold text-lg capitalize">{k.provider}</p>
-                            <p className="text-sm text-white/50">
-                              {k.isActive ? "Active" : "Inactive"} · Updated {fmtDate(k.updatedAt)}
-                            </p>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => testKey(k.id, displayName)}
+                              disabled={aiKeyTesting === k.id}
+                              className="border-white/15 hover:border-violet-400/50 hover:bg-violet-500/10"
+                            >
+                              {aiKeyTesting === k.id ? (
+                                <>
+                                  <RotateCcw className="mr-1.5 size-3.5 animate-spin" />
+                                  Testing...
+                                </>
+                              ) : (
+                                <>
+                                  <RotateCcw className="mr-1.5 size-3.5" />
+                                  Test
+                                </>
+                              )}
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-destructive hover:bg-rose-500/10"
+                              onClick={() => setDeleteKeyId(k.id)}
+                            >
+                              <Trash2 className="mr-1.5 size-4" /> Delete
+                            </Button>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => testKey(k.provider)}
-                            disabled={aiKeyTesting === k.provider}
-                            className="border-white/15 hover:border-violet-400/50 hover:bg-violet-500/10"
-                          >
-                            {aiKeyTesting === k.provider ? (
-                              <>
-                                <RotateCcw className="mr-1.5 size-3.5 animate-spin" />
-                                Testing...
-                              </>
-                            ) : (
-                              <>
-                                <RotateCcw className="mr-1.5 size-3.5" />
-                                Test
-                              </>
-                            )}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-destructive hover:bg-rose-500/10"
-                            onClick={() => setDeleteKeyProvider(k.provider)}
-                          >
-                            <Trash2 className="mr-1.5 size-4" /> Delete
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -1091,12 +1105,12 @@ export default function AdminDashboard() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={addKeyOpen} onOpenChange={(open) => !open && (setAddKeyOpen(false), setAddKeyError(null), setNewKeyValue(""))}>
+      <Dialog open={addKeyOpen} onOpenChange={(open) => !open && (setAddKeyOpen(false), setAddKeyError(null), setNewKeyValue(""), setNewKeyLabel(""))}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Add AI Provider API Key</DialogTitle>
             <DialogDescription>
-              Enter an API key for the selected provider. The key will be encrypted and stored securely.
+              Add an API key for a provider. You can add multiple keys — even for the same provider — and one is chosen at random for each analysis. Keys are encrypted before storage.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
@@ -1119,7 +1133,21 @@ export default function AdminDashboard() {
                 <option value="xai">xAI (Grok)</option>
                 <option value="together">Together AI</option>
                 <option value="mistral">Mistral AI</option>
+                <option value="cerebras">Cerebras</option>
               </select>
+            </div>
+            <div>
+              <label htmlFor="keyLabel" className="block text-sm font-medium text-white/60 mb-2">
+                Label <span className="text-white/30">(optional)</span>
+              </label>
+              <input
+                id="keyLabel"
+                type="text"
+                value={newKeyLabel}
+                onChange={(e) => setNewKeyLabel(e.target.value)}
+                placeholder="e.g. Mistral #2"
+                className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-white placeholder:text-white/30 focus:border-violet-400/50 focus:ring-violet-400/20"
+              />
             </div>
             <div>
               <label htmlFor="key" className="block text-sm font-medium text-white/60 mb-2">
@@ -1154,17 +1182,17 @@ export default function AdminDashboard() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!deleteKeyProvider} onOpenChange={(open) => !open && setDeleteKeyProvider(null)}>
+      <Dialog open={!!deleteKeyId} onOpenChange={(open) => !open && setDeleteKeyId(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Delete API Key?</DialogTitle>
             <DialogDescription>
-              This will permanently delete the <span className="font-semibold capitalize">{deleteKeyProvider}</span> API key.
+              This will permanently delete the <span className="font-semibold">{deleteKeyDisplayName}</span> API key.
               This cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteKeyProvider(null)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setDeleteKeyId(null)}>Cancel</Button>
             <Button variant="destructive" onClick={confirmDeleteKey} disabled={deleting}>
               {deleting ? "Deleting..." : "Delete"}
             </Button>

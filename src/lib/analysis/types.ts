@@ -9,7 +9,7 @@ export interface Profile {
   username: string;
   aiUsed: string;
   generatedDate: string;
-  engine?: "groq" | "openai" | "anthropic" | "deepseek" | "perplexity" | "google" | "xai" | "together" | "mistral" | "local";
+  engine?: "groq" | "openai" | "anthropic" | "deepseek" | "perplexity" | "google" | "xai" | "together" | "mistral" | "cerebras";
 }
 
 export interface Personality {

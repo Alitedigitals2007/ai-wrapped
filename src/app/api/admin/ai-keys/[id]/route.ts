@@ -4,14 +4,13 @@ import { dbErrorMessage } from "@/lib/db-errors";
 
 export async function DELETE(
   _req: NextRequest,
-  { params }: { params: Promise<{ provider: string }> }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { provider } = await params;
-    const normalizedProvider = provider.toLowerCase();
+    const { id } = await params;
 
     await prisma.aiProviderKey.delete({
-      where: { provider: normalizedProvider },
+      where: { id },
     });
 
     return NextResponse.json({ success: true });

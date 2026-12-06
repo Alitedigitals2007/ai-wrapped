@@ -127,6 +127,11 @@ const PROVIDER_CONFIG: Record<string, { testUrl: string; testMethod: "GET" | "PO
     testMethod: "GET",
     testHeaders: (key) => ({ Authorization: `Bearer ${key}` }),
   },
+  cerebras: {
+    testUrl: "https://api.cerebras.ai/v1/models",
+    testMethod: "GET",
+    testHeaders: (key) => ({ Authorization: `Bearer ${key}` }),
+  },
 };
 
 export function getProviderConfig(provider: string) {

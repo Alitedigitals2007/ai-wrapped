@@ -2,7 +2,7 @@ import { analyzeWithLLM } from "./llm";
 import { AnalysisConfigError } from "./types";
 import type { Analysis } from "./types";
 
-export type AnalysisEngine = "groq" | "openai" | "anthropic" | "deepseek" | "perplexity" | "google" | "xai" | "together" | "mistral";
+export type AnalysisEngine = "groq" | "openai" | "anthropic" | "deepseek" | "perplexity" | "google" | "xai" | "together" | "mistral" | "cerebras";
 
 export async function analyzeResponse(input: {
   username: string;

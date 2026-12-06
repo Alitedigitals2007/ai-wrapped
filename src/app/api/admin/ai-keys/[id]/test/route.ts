@@ -5,14 +5,13 @@ import { decryptApiKey, testApiKey } from "@/lib/crypto/keys";
 
 export async function POST(
   _req: NextRequest,
-  { params }: { params: Promise<{ provider: string }> }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { provider } = await params;
-    const normalizedProvider = provider.toLowerCase();
+    const { id } = await params;
 
     const keyRecord = await prisma.aiProviderKey.findUnique({
-      where: { provider: normalizedProvider },
+      where: { id },
     });
 
     if (!keyRecord) {
@@ -20,7 +19,7 @@ export async function POST(
     }
 
     const decryptedKey = await decryptApiKey(keyRecord.encryptedKey);
-    const result = await testApiKey(normalizedProvider, decryptedKey);
+    const result = await testApiKey(keyRecord.provider, decryptedKey);
 
     return NextResponse.json(result);
   } catch (err) {

@@ -56,9 +56,9 @@ const CARD_ORDER: { key: string; theme: ThemeKey; title: string; caption: string
   { key: "tw", theme: "communication", title: "Top 20 Words",    caption: "Your vocabulary" },
   { key: "pp", theme: "fun",           title: "Pet Peeves",      caption: "Things that make you grumpy" },
   { key: "qp", theme: "interests",     title: "Question DNA",    caption: "Your prompt patterns" },
-  { key: "sm", theme: "share",         title: "Summary",         caption: "Your activity at a glance" },
   { key: "ph", theme: "scores",        title: "Phone Habits",    caption: "How you use AI daily" },
   { key: "rd", theme: "thinking",      title: "Personality Radar", caption: "Your dimensions visualized" },
+  { key: "sm", theme: "share",         title: "Summary",         caption: "17 cards · Your full wrapped journey at a glance" },
 ];
 
 const STORY_DURATION_MS = 8500;

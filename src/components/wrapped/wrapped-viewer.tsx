@@ -133,6 +133,135 @@ function StoryProgress({
   );
 }
 
+// ============================================
+// BACKGROUND MUSIC PLAYER - Persistent, auto-playing, shuffles through admin tracks
+// ============================================
+
+function BackgroundMusicPlayer({ spotifyTracks, started, onTrackChange }: { 
+  spotifyTracks?: Record<string, string[]>; 
+  started: boolean; 
+  onTrackChange?: (track: { title: string; artist: string } | null) => void 
+}) {
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const playlistRef = useRef<{ trackId: string; title: string; artist: string }[]>([]);
+  const currentIndexRef = useRef(0);
+  const isPlayingRef = useRef(false);
+  const messageListenerRef = useRef<((event: MessageEvent) => void) | null>(null);
+
+  // Build flat playlist from admin tracks
+  useEffect(() => {
+    if (!spotifyTracks) {
+      playlistRef.current = [];
+      return;
+    }
+    const tracks: { trackId: string; title: string; artist: string }[] = [];
+    for (const [artist, urls] of Object.entries(spotifyTracks)) {
+      if (urls && urls.length > 0) {
+        for (const url of urls.slice(0, 5)) {
+          const match = url.match(/track\/([a-zA-Z0-9]+)/);
+          if (match) {
+            tracks.push({
+              trackId: match[1],
+              title: extractTrackTitleFromUrl(url) || `Track`,
+              artist,
+            });
+          }
+        }
+      }
+    }
+    // Shuffle the playlist
+    for (let i = tracks.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [tracks[i], tracks[j]] = [tracks[j], tracks[i]];
+    }
+    playlistRef.current = tracks;
+    currentIndexRef.current = 0;
+  }, [spotifyTracks]);
+
+  const loadTrack = (index: number) => {
+    const playlist = playlistRef.current;
+    if (playlist.length === 0 || !iframeRef.current) return;
+    
+    const track = playlist[index];
+    if (!track) return;
+    
+    iframeRef.current.src = `https://open.spotify.com/embed/track/${track.trackId}?utm_source=generator&theme=0&autoplay=1`;
+    onTrackChange?.({ title: track.title, artist: track.artist });
+    isPlayingRef.current = true;
+  };
+
+  const playNext = () => {
+    const playlist = playlistRef.current;
+    if (playlist.length === 0) return;
+    currentIndexRef.current = (currentIndexRef.current + 1) % playlist.length;
+    loadTrack(currentIndexRef.current);
+  };
+
+  // Handle Spotify embed messages (track end, etc.)
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      if (event.origin !== "https://open.spotify.com") return;
+      try {
+        const data = typeof event.data === "string" ? JSON.parse(event.data) : event.data;
+        if (data && data.type === "playback_ended") {
+          playNext();
+        }
+      } catch {}
+    };
+    window.addEventListener("message", handleMessage);
+    messageListenerRef.current = handleMessage;
+    return () => {
+      if (messageListenerRef.current) {
+        window.removeEventListener("message", messageListenerRef.current);
+      }
+    };
+  }, []);
+
+  // Start playing when wrapped begins
+  useEffect(() => {
+    if (started && !isPlayingRef.current && playlistRef.current.length > 0) {
+      loadTrack(0);
+    } else if (!started && isPlayingRef.current) {
+      // Pause when not started
+      if (iframeRef.current) {
+        iframeRef.current.src = "about:blank";
+      }
+      isPlayingRef.current = false;
+    }
+  }, [started]);
+
+  // Check if we have any tracks to play
+  const hasTracks = spotifyTracks && Object.values(spotifyTracks).some(urls => urls && urls.length > 0);
+  if (!hasTracks) return null;
+
+  return (
+    <div className="fixed inset-0 -z-10 pointer-events-none" aria-hidden="true">
+      <iframe
+        ref={iframeRef}
+        src="about:blank"
+        width="1"
+        height="1"
+        frameBorder="0"
+        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+        className="opacity-0"
+        title="Background music player"
+      />
+    </div>
+  );
+}
+
+function extractTrackTitleFromUrl(url: string): string | null {
+  try {
+    const urlObj = new URL(url);
+    const pathParts = urlObj.pathname.split('/');
+    const trackIndex = pathParts.indexOf('track');
+    if (trackIndex !== -1 && trackIndex + 1 < pathParts.length) {
+      return decodeURIComponent(pathParts[trackIndex + 1]).replace(/-/g, ' ');
+    }
+  } catch {}
+  return null;
+}
+
 function MusicPlayer({ onOpen }: { onOpen: () => void }) {
   return (
     <button
@@ -606,6 +735,9 @@ export default function WrappedViewer(props: ViewerProps) {
             if (!target.closest("a, button, input, textarea")) e.preventDefault();
           }}
         >
+          {/* Background Music Player - Auto-plays admin tracks continuously */}
+          <BackgroundMusicPlayer spotifyTracks={spotifyTracks} started={started} />
+          
           <AnimatePresence initial={false} custom={direction}>
             <motion.div
               key={index}

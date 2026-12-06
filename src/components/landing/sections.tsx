@@ -234,7 +234,6 @@ export function Footer() {
             {
               label: "More",
               links: [
-                ["FinSight", "/finsight"],
                 ["How it works", "#how"],
                 ["Admin", "/admin/login"],
               ],

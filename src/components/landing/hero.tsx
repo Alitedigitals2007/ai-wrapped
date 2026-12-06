@@ -306,19 +306,6 @@ const options = [
     className: "lg:col-span-2",
     icon: Music,
   },
-  {
-    href: "/finsight",
-    emoji: "📊",
-    title: "FinSight",
-    tag: "Money",
-    text: "Upload your bank statement (Excel) and get cash flow charts, spending breakdown, pattern detection, risk scoring & AI explanations.",
-    cta: "Analyze statement",
-    glow: "bg-emerald-500/25",
-    iconBg: "from-emerald-400/30 to-teal-400/20",
-    time: "~1 min",
-    className: "lg:col-span-2",
-    icon: BarChart3,
-  },
 ];
 
 export function Choose() {

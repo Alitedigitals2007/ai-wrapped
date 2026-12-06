@@ -14,7 +14,6 @@ const links = [
   { href: "/quiz", label: "Quizzes" },
   { href: "/generate", label: "AI Wrapped" },
   { href: "/daily", label: "Daily" },
-  { href: "/finsight", label: "FinSight" },
 ];
 
 export function Navbar() {

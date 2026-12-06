@@ -2,123 +2,198 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Pause, Play, X } from "lucide-react";
 import type { Analysis } from "@/lib/analysis/types";
 import { SCORE_KEYS } from "@/lib/analysis/types";
 import { cn } from "@/lib/utils";
 import { WRAPPED_FEATURE_NAME } from "@/lib/brand";
+import { Pause, Play, X, Download, Share2, ChevronLeft, ChevronRight, Swords, RefreshCw, Music, Sparkles } from "lucide-react";
+import { toPng, toBlob } from "html-to-image";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { useRouter } from "next/navigation";
+import { useSyncExternalStore } from "react";
+import { APP_NAME } from "@/lib/brand";
 
-type CardTheme = {
-  accent: string;
-};
+// ============================================
+// DESIGN TOKENS
+// ============================================
 
-export const THEME_AMBIENT: Record<string, string> = {
-  welcome: "#7c3aed",
-  personality: "#e11d48",
-  thinking: "#0e7490",
-  scores: "#1d4ed8",
-  communication: "#047857",
-  interests: "#ea580c",
-  strengths: "#65a30d",
-  fun: "#e11d48",
-  achievements: "#d97706",
-  career: "#0284c7",
-  predictions: "#4f46e5",
-  share: "#db2777",
-};
+const CARD_W = 456; // 9:16 at 810h
+const CARD_H = 810;
 
-const THEMES: Record<string, CardTheme> = {
-  welcome: { accent: "#6d28d9" },
-  personality: { accent: "#be123c" },
-  thinking: { accent: "#0e7490" },
-  scores: { accent: "#1d4ed8" },
-  communication: { accent: "#047857" },
-  interests: { accent: "#c2410c" },
-  strengths: { accent: "#4d7c0f" },
-  fun: { accent: "#be123c" },
-  achievements: { accent: "#b45309" },
-  career: { accent: "#0369a1" },
-  predictions: { accent: "#4338ca" },
-  share: { accent: "#be185d" },
-};
+const PALETTE = {
+  // Deep, saturated - good contrast with white text
+  welcome:       { bg: "#1a0a2e", accent: "#c084fc", accentSoft: "rgba(192,132,252,0.12)" },
+  personality:   { bg: "#2d0a1a", accent: "#f43f5e", accentSoft: "rgba(244,63,94,0.12)" },
+  thinking:      { bg: "#0a1f2d", accent: "#06b6d4", accentSoft: "rgba(6,182,212,0.12)" },
+  scores:        { bg: "#0a1a2d", accent: "#3b82f6", accentSoft: "rgba(59,130,246,0.12)" },
+  communication: { bg: "#0a2d1a", accent: "#10b981", accentSoft: "rgba(16,185,129,0.12)" },
+  interests:     { bg: "#2d1a0a", accent: "#f97316", accentSoft: "rgba(249,115,22,0.12)" },
+  strengths:     { bg: "#1a2d0a", accent: "#84cc16", accentSoft: "rgba(132,204,22,0.12)" },
+  fun:           { bg: "#2d140a", accent: "#fb923c", accentSoft: "rgba(251,146,60,0.12)" },
+  achievements:  { bg: "#2d1f0a", accent: "#fbbf24", accentSoft: "rgba(251,191,36,0.12)" },
+  career:        { bg: "#0a1f2d", accent: "#0ea5e9", accentSoft: "rgba(14,165,233,0.12)" },
+  predictions:   { bg: "#1a102d", accent: "#818cf8", accentSoft: "rgba(129,140,248,0.12)" },
+  share:         { bg: "#1a0a2e", accent: "#ec4899", accentSoft: "rgba(236,72,153,0.12)" },
+} as const;
 
-export function CardShell({
-  children,
-  theme = "welcome",
-  className,
-}: {
-  children: React.ReactNode;
-  theme?: string;
-  className?: string;
-}) {
-  const t = THEMES[theme] ?? THEMES.welcome;
+type ThemeKey = keyof typeof PALETTE;
+
+const CARD_ORDER: { key: string; theme: ThemeKey; title: string; caption: string }[] = [
+  { key: "w",  theme: "welcome",       title: "Welcome",         caption: "Your 2026 AI Wrapped begins" },
+  { key: "p",  theme: "personality",   title: "Personality",     caption: "Your AI archetype revealed" },
+  { key: "t",  theme: "thinking",      title: "Thinking Style",  caption: "How you process & decide" },
+  { key: "s",  theme: "scores",        title: "Scores",          caption: "Your AI power levels" },
+  { key: "c",  theme: "communication", title: "Communication",   caption: "Your voice print" },
+  { key: "i",  theme: "interests",     title: "Interests",       caption: "What you're into" },
+  { key: "st", theme: "strengths",     title: "Strengths",       caption: "What makes you great" },
+  { key: "f",  theme: "fun",           title: "Fun Facts",       caption: "The fun stuff" },
+  { key: "a",  theme: "achievements",  title: "Achievements",    caption: "Badges unlocked" },
+  { key: "ca", theme: "career",        title: "Career Match",    caption: "Built for this" },
+  { key: "pr", theme: "predictions",   title: "Predictions",     caption: "Your future" },
+  { key: "tw", theme: "communication", title: "Top 20 Words",    caption: "Your vocabulary" },
+  { key: "pp", theme: "fun",           title: "Pet Peeves",      caption: "Things that make you grumpy" },
+  { key: "qp", theme: "interests",     title: "Question DNA",    caption: "Your prompt patterns" },
+  { key: "mu", theme: "fun",           title: "Your Soundtrack", caption: "The playlist of your life" },
+  { key: "ph", theme: "scores",        title: "Phone Habits",    caption: "How you use AI daily" },
+  { key: "rd", theme: "thinking",      title: "Personality Radar", caption: "Your dimensions visualized" },
+  { key: "sh", theme: "share",         title: "Your Share Card", caption: "Ready to share" },
+];
+
+const STORY_DURATION_MS = 8500;
+
+// ============================================
+// SHARED PRIMITIVES
+// ============================================
+
+function CardBackground({ theme }: { theme: ThemeKey }) {
+  const p = PALETTE[theme];
+  return (
+    <>
+      <div className="absolute inset-0" style={{ backgroundColor: p.bg }} />
+      {/* Subtle radial glow from top-right */}
+      <div
+        aria-hidden
+        className="absolute -top-20 -right-20 size-[60%] rounded-full blur-[200px] opacity-20"
+        style={{ backgroundColor: p.accent }}
+      />
+      {/* Diagonal accent band */}
+      <div
+        aria-hidden
+        className="absolute -top-40 right-0 h-[140%] w-32 origin-top-right rotate-[-22deg]"
+        style={{ background: `linear-gradient(90deg, ${p.accentSoft} 0%, transparent 60%)` }}
+      />
+      {/* Fine grain */}
+      <div
+        aria-hidden
+        className="absolute inset-0 opacity-[0.03]"
+        style={{
+          backgroundImage: "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E\")",
+          backgroundSize: "256px 256px",
+        }}
+      />
+      {/* Bottom vignette for text legibility */}
+      <div
+        aria-hidden
+        className="absolute bottom-0 left-0 right-0 h-[40%]"
+        style={{ background: `linear-gradient(to top, ${p.bg} 0%, transparent 100%)` }}
+      />
+    </>
+  );
+}
+
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.22em] text-white/50 mb-1.5">
+      <span className="h-px w-5 bg-white/20" />
+      {children}
+    </div>
+  );
+}
+
+function Headline({ children, highlight, className }: { children: React.ReactNode; highlight?: React.ReactNode; className?: string }) {
+  return (
+    <h2 className={cn("font-display text-[clamp(1.8rem,5vw,2.6rem)] font-bold leading-[1.05] tracking-tight text-white", className)}>
+      {children}
+      {highlight && <span className="relative ml-1">{highlight}</span>}
+    </h2>
+  );
+}
+
+function Highlight({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="relative px-1.5 py-0.15" style={{ background: "rgba(0,0,0,0.35)", boxShadow: "0 0 0 1px rgba(255,255,255,0.08)" }}>
+      {children}
+    </span>
+  );
+}
+
+function StatRow({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 py-2 border-b border-white/8 last:border-0">
+      <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/40">{label}</span>
+      <div className="text-right">
+        <span className="font-display text-lg font-bold tabular-nums">{value}</span>
+        {sub && <span className="block font-mono text-[9px] text-white/35">{sub}</span>}
+      </div>
+    </div>
+  );
+}
+
+function Chip({ children, variant = "default" }: { children: React.ReactNode; variant?: "default" | "strong" }) {
+  return (
+    <span className={cn(
+      "inline-flex items-center rounded-md px-2.5 py-1 font-medium text-sm",
+      variant === "strong"
+        ? "bg-white text-black"
+        : "bg-white/10 border border-white/15 text-white/80"
+    )}>
+      {children}
+    </span>
+  );
+}
+
+function Divider() {
+  return <div className="h-px bg-white/8 my-1" />;
+}
+
+function CardShell({ children, theme, className }: { children: React.ReactNode; theme: ThemeKey; className?: string }) {
+  const p = PALETTE[theme];
   return (
     <div
       data-card-shell
-      style={{ backgroundColor: t.accent }}
-      className={cn(
-        "relative h-full w-full overflow-hidden text-white",
-        className
-      )}
+      style={{ "--accent": p.accent, "--accent-soft": p.accentSoft } as React.CSSProperties}
+      className={cn("relative h-full w-full overflow-hidden", className)}
     >
-      <div
-        aria-hidden
-        className="absolute inset-0"
-        style={{
-          background:
-            "linear-gradient(155deg, rgba(255,255,255,0.12) 0%, transparent 38%, rgba(0,0,0,0.32) 100%)",
-        }}
-      />
-      <div
-        aria-hidden
-        className="absolute -right-20 top-1/2 h-[170%] w-28 -translate-y-1/2 rotate-[22deg] bg-white/[0.07]"
-      />
-      <div
-        aria-hidden
-        className="absolute -right-8 top-1/2 h-[170%] w-2 -translate-y-1/2 rotate-[22deg] bg-black/20"
-      />
-      <div
-        aria-hidden
-        className="absolute inset-0 opacity-[0.08]"
-        style={{
-          backgroundImage: "radial-gradient(rgba(255,255,255,0.9) 1px, transparent 1px)",
-          backgroundSize: "16px 16px",
-        }}
-      />
-      <div
-        data-card-content
-        style={{ paddingBottom: "var(--wrapped-bottom-space, 6rem)" }}
-        className="relative flex h-full flex-col overflow-y-auto p-6 md:p-9"
-      >
+      <CardBackground theme={theme} />
+      <div data-card-content className="relative flex h-full flex-col p-6 md:p-8 pb-28 overflow-y-auto">
         {children}
       </div>
     </div>
   );
 }
 
-export function CardLabel({ children }: { children: React.ReactNode }) {
+// ============================================
+// INDIVIDUAL CARDS - CONSISTENT STRUCTURE
+// ============================================
+
+// Each card follows: Label → Headline → Primary Content → Optional Footer
+
+
+function CardLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.24em] text-white/60">
-      <span className="h-px w-6 bg-white/40" />
+    <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.24em] text-white/60">
+      <span className="h-px w-6 bg-white/20" />
       {children}
     </div>
   );
 }
 
-function Tile({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
+function Tile({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div
-      className={cn(
-        "rounded-lg border border-white/15 bg-black/20",
-        className
-      )}
-    >
+    <div className={cn("rounded-lg border border-white/15 bg-black/20", className)}>
       {children}
     </div>
   );
@@ -160,234 +235,81 @@ function LevelDots({ level }: { level: string }) {
   );
 }
 
-export function WelcomeCard({
-  username,
-  aiUsed,
-  aiEmoji,
-  date,
-}: {
-  username: string;
-  aiUsed: string;
-  aiEmoji: string;
-  date: string;
-}) {
+function WelcomeCard({ username, aiUsed, aiEmoji, date }: { username: string; aiUsed: string; aiEmoji: string; date: string }) {
   return (
     <CardShell theme="welcome">
-      <div className="flex h-full flex-col justify-between py-2">
-        <p className="font-mono text-[10px] uppercase tracking-[0.32em] text-white/55">
-          {WRAPPED_FEATURE_NAME} · {date}
-        </p>
-        <div className="text-center">
+      <div className="flex h-full flex-col justify-between">
+        <SectionLabel>{WRAPPED_FEATURE_NAME} · {date}</SectionLabel>
+        <div className="text-center flex-1 flex flex-col justify-center items-center">
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: "easeOut" }}
-            className="mx-auto grid size-20 place-items-center rounded-xl border border-white/20 bg-black/20 text-4xl"
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.5, ease: "easeOut" }}
+            className="mx-auto mb-6 grid size-20 place-items-center rounded-xl border border-white/20 bg-white/5 text-4xl"
           >
             {aiEmoji}
           </motion.div>
-          <h1 className="mt-7 font-display text-6xl md:text-7xl font-bold leading-none tracking-tighter text-white">
-            {username}
-          </h1>
-          <div className="mx-auto mt-6 h-px w-14 bg-white/40" />
-          <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.28em] text-white/60">
+          <Headline>{username}</Headline>
+          <Divider />
+          <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.25em] text-white/55">
             Powered by {aiUsed}
           </p>
         </div>
-        <p className="text-center font-mono text-[10px] uppercase tracking-[0.24em] text-white/40">
-          Tap through to begin
+        <p className="text-center font-mono text-[10px] uppercase tracking-[0.22em] text-white/35">
+          Tap to begin
         </p>
       </div>
     </CardShell>
   );
 }
 
-export function PersonalityCard({ analysis }: { analysis: Analysis }) {
+function PersonalityCard({ analysis }: { analysis: Analysis }) {
   const p = analysis.personality;
-  const traits: [string, string][] = [
-    ["Confidence", p.confidenceLevel],
-    ["Curiosity", p.curiosityLevel],
-    ["Creativity", p.creativityLevel],
-  ];
   return (
     <CardShell theme="personality">
-      <CardLabel>Your Personality</CardLabel>
-      <h2 className="mt-3 font-display text-[2.6rem] md:text-6xl font-bold leading-[0.95] tracking-tight">
-        The <span className="card-pop">{p.personalityType}</span>
-      </h2>
-      <p className="mt-3 text-sm text-white/65">AI archetype — {p.aiArchetype}</p>
-      <div className="mt-auto pt-10">
-        {traits.map(([label, level]) => (
-          <div
-            key={label}
-            className="flex items-center justify-between border-t border-white/15 py-4 last:border-b"
-          >
-            <span className="text-sm text-white/60">{label}</span>
-            <div className="flex items-center gap-3">
-              <span className="text-sm font-medium">{level}</span>
-              <LevelDots level={level} />
-            </div>
-          </div>
-        ))}
+      <div className="flex h-full flex-col">
+        <SectionLabel>Your Personality</SectionLabel>
+        <Headline>The <Highlight>{p.personalityType}</Highlight></Headline>
+        <p className="mt-2 text-sm text-white/60">Archetype: {p.aiArchetype}</p>
+        <div className="mt-auto space-y-1 pt-6">
+          {[
+            ["Confidence", p.confidenceLevel],
+            ["Curiosity", p.curiosityLevel],
+            ["Creativity", p.creativityLevel],
+          ].map(([label, level]) => (
+            <StatRow key={label} label={label} value={level} />
+          ))}
+        </div>
       </div>
     </CardShell>
   );
 }
 
-export function ThinkingCard({ analysis }: { analysis: Analysis }) {
+function ThinkingCard({ analysis }: { analysis: Analysis }) {
   const p = analysis.personality;
   const rows = [
-    ["Thinking style", p.thinkingStyle],
-    ["Decision style", p.decisionStyle],
-    ["Leadership style", p.leadershipStyle],
-    ["Learning style", p.learningStyle],
+    ["Thinking", p.thinkingStyle],
+    ["Decisions", p.decisionStyle],
+    ["Leadership", p.leadershipStyle],
+    ["Learning", p.learningStyle],
   ];
   return (
     <CardShell theme="thinking">
-      <CardLabel>How You Think</CardLabel>
-      <h2 className="mt-3 font-display text-[2.6rem] md:text-6xl font-bold leading-[0.95] tracking-tight">
-        Your thinking <span className="card-pop">style</span>
-      </h2>
-      <div className="mt-6 border-t border-white/15">
-        {rows.map(([label, value], i) => (
-          <motion.div
-            key={label}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.08 + i * 0.06, duration: 0.35, ease: "easeOut" }}
-            className="border-b border-white/15 py-5"
-          >
-            <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/50">{label}</div>
-            <div className="mt-1.5 font-display text-xl font-semibold leading-snug">{value}</div>
-          </motion.div>
-        ))}
-      </div>
-    </CardShell>
-  );
-}
-
-export function ScoresCard({ analysis }: { analysis: Analysis }) {
-  const { scores } = analysis;
-  const dims = SCORE_KEYS.map((s) => ({ ...s, value: scores[s.key] }));
-  const short: Record<string, string> = {
-    "Problem Solving": "Problem",
-    "Critical Thinking": "Critical",
-    "Communication": "Comms",
-  };
-  return (
-    <CardShell theme="scores">
-      <CardLabel>Your Scores</CardLabel>
-      <h2 className="mt-3 font-display text-[2.6rem] md:text-6xl font-bold leading-[0.95] tracking-tight">
-        Out of <span className="card-pop">100</span>
-      </h2>
-
-      <div className="flex flex-1 items-center justify-center py-3">
-        <div className="relative size-[19rem]">
-          <svg viewBox="0 0 256 256" className="size-full">
-            <g transform="translate(128,128)">
-              {[0.2, 0.4, 0.6, 0.8, 1].map((r) => (
-                <polygon
-                  key={r}
-                  points={dims.map((_, j) => {
-                    const angle = (j * 2 * Math.PI) / dims.length - Math.PI / 2;
-                    return `${104 * r * Math.cos(angle)},${104 * r * Math.sin(angle)}`;
-                  }).join(" ")}
-                  fill="none"
-                  stroke="white"
-                  strokeOpacity={0.1}
-                  strokeWidth={1}
-                />
-              ))}
-              <polygon
-                points={dims.map((d, j) => {
-                  const angle = (j * 2 * Math.PI) / dims.length - Math.PI / 2;
-                  const radius = 104 * (d.value / 100);
-                  return `${radius * Math.cos(angle)},${radius * Math.sin(angle)}`;
-                }).join(" ")}
-                fill="rgba(255,255,255,0.16)"
-                stroke="white"
-                strokeWidth={2}
-                strokeLinejoin="round"
-              />
-              {dims.map((d, j) => {
-                const angle = (j * 2 * Math.PI) / dims.length - Math.PI / 2;
-                const cos = Math.cos(angle);
-                const x = 120 * cos;
-                const y = 120 * Math.sin(angle);
-                const anchor = Math.abs(cos) < 0.2 ? "middle" : cos > 0 ? "end" : "start";
-                return (
-                  <text
-                    key={d.key}
-                    x={x}
-                    y={y}
-                    textAnchor={anchor}
-                    dominantBaseline="middle"
-                    className="fill-white/60"
-                    style={{ fontFamily: "Geist Mono, monospace", fontSize: 8, letterSpacing: 0.8 }}
-                  >
-                    {short[d.label] ?? d.label}
-                  </text>
-                );
-              })}
-            </g>
-          </svg>
-          <div className="absolute inset-0 grid place-items-center text-center">
-            <div>
-              <div className="font-display text-6xl font-bold leading-none">{scores.overall}</div>
-              <div className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.24em] text-white/50">
-                Overall
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-x-6 gap-y-2 border-t border-white/15 pt-4">
-        {dims.map((d) => (
-          <div key={d.key} className="flex items-baseline justify-between gap-2 text-sm">
-            <span className="truncate text-white/55">{d.label}</span>
-            <span className="font-semibold tabular-nums">{d.value}</span>
-          </div>
-        ))}
-      </div>
-    </CardShell>
-  );
-}
-
-export function CommunicationCard({ analysis }: { analysis: Analysis }) {
-  const l = analysis.language;
-  const styles: [string, string][] = [
-    ["Vocabulary", l.vocabularyLevel],
-    ["Writing style", l.writingStyle],
-    ["Prompt style", l.promptStyle],
-    ["Question style", l.questionStyle],
-    ["Complexity", l.averageComplexity],
-    ["Tone", analysis.personality.communicationStyle],
-  ];
-  return (
-    <CardShell theme="communication">
-      <CardLabel>How You Talk to AI</CardLabel>
-      <h2 className="mt-3 font-display text-[2.6rem] md:text-6xl font-bold leading-[0.95] tracking-tight">
-        Your voice<span className="card-pop">print</span>
-      </h2>
-
-      <div className="mt-6 space-y-2">
-        <div className="rounded-lg bg-black/25 p-4">
-          <div className="font-mono text-[9px] uppercase tracking-[0.2em] text-white/45">#1 word</div>
-          <div className="mt-1 font-display text-3xl font-bold leading-none">{l.mostUsedWord}</div>
-        </div>
-        <div className="rounded-lg border border-white/15 p-4">
-          <div className="font-mono text-[9px] uppercase tracking-[0.2em] text-white/45">Signature phrase</div>
-          <div className="mt-1 text-lg font-medium italic leading-snug">
-            &ldquo;{l.mostUsedPhrase}&rdquo;
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-x-5 pt-1">
-          {styles.map(([label, value]) => (
-            <div key={label} className="border-t border-white/15 py-3">
-              <div className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/45">{label}</div>
-              <div className="mt-0.5 text-sm font-semibold leading-snug">{value}</div>
-            </div>
+      <div className="flex h-full flex-col">
+        <SectionLabel>How You Think</SectionLabel>
+        <Headline>Your thinking <Highlight>style</Highlight></Headline>
+        <div className="mt-4 space-y-2">
+          {rows.map(([label, value], i) => (
+            <motion.div
+              key={label}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.05 + i * 0.05, duration: 0.3 }}
+              className="p-3 rounded-lg bg-white/5 border border-white/8"
+            >
+              <div className="font-mono text-[9px] uppercase tracking-[0.15em] text-white/35">{label}</div>
+              <div className="mt-0.5 font-medium leading-snug">{value}</div>
+            </motion.div>
           ))}
         </div>
       </div>
@@ -395,159 +317,237 @@ export function CommunicationCard({ analysis }: { analysis: Analysis }) {
   );
 }
 
-export function InterestsCard({ analysis }: { analysis: Analysis }) {
+function ScoresCard({ analysis }: { analysis: Analysis }) {
+  const { scores } = analysis;
+  const dims = SCORE_KEYS.map((s) => ({ ...s, value: scores[s.key] }));
+  const short: Record<string, string> = { "Problem Solving": "Problem", "Critical Thinking": "Critical", "Communication": "Comms" };
+  return (
+    <CardShell theme="scores">
+      <div className="flex h-full flex-col">
+        <SectionLabel>Your Scores</SectionLabel>
+        <Headline>Out of <Highlight>100</Highlight></Headline>
+        <div className="flex-1 flex items-center justify-center py-4">
+          <div className="relative size-[19rem]">
+            <svg viewBox="0 0 304 304" className="size-full">
+              <g transform="translate(152,152)">
+                {[0.2, 0.4, 0.6, 0.8, 1].map((r) => (
+                  <polygon key={r} points={dims.map((_, j) => {
+                    const a = j * 2 * Math.PI / dims.length - Math.PI / 2;
+                    return `${116 * r * Math.cos(a)},${116 * r * Math.sin(a)}`;
+                  }).join(" ")} fill="none" stroke="white" strokeOpacity={0.08} strokeWidth={1} />
+                ))}
+                <polygon
+                  points={dims.map((d, j) => {
+                    const a = j * 2 * Math.PI / dims.length - Math.PI / 2;
+                    const r = 116 * d.value / 100;
+                    return `${r * Math.cos(a)},${r * Math.sin(a)}`;
+                  }).join(" ")}
+                  fill="rgba(255,255,255,0.12)" stroke="white" strokeWidth={2} strokeLinejoin="round"
+                />
+                {dims.map((d, j) => {
+                  const a = j * 2 * Math.PI / dims.length - Math.PI / 2;
+                  const cos = Math.cos(a);
+                  const x = 128 * cos;
+                  const y = 128 * Math.sin(a);
+                  const anchor = Math.abs(cos) < 0.15 ? "middle" : cos > 0 ? "end" : "start";
+                  return (
+                    <text key={d.key} x={x} y={y} textAnchor={anchor} dominantBaseline="middle"
+                      style={{ fontFamily: "Geist Mono, monospace", fontSize: 9, letterSpacing: 0.5 }}
+                      className="fill-white/55"
+                    >{short[d.label] ?? d.label}</text>
+                  );
+                })}
+              </g>
+            </svg>
+            <div className="absolute inset-0 flex items-center justify-center text-center">
+              <div className="font-display text-6xl font-bold">{scores.overall}</div>
+              <div className="font-mono text-[9px] uppercase tracking-[0.22em] text-white/40">Overall</div>
+            </div>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 border-t border-white/8 pt-3">
+          {dims.map((d) => (
+            <StatRow key={d.key} label={d.label} value={d.value} />
+          ))}
+        </div>
+      </div>
+    </CardShell>
+  );
+}
+
+function CommunicationCard({ analysis }: { analysis: Analysis }) {
+  const l = analysis.language;
+  return (
+    <CardShell theme="communication">
+      <div className="flex h-full flex-col">
+        <SectionLabel>How You Talk to AI</SectionLabel>
+        <Headline>Your voice <Highlight>print</Highlight></Headline>
+        <div className="mt-4 space-y-3">
+          <div className="rounded-lg bg-white/5 p-4">
+            <div className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/35">#1 Word</div>
+            <div className="mt-1 font-display text-3xl font-bold">{l.mostUsedWord}</div>
+          </div>
+          <div className="rounded-lg border border-white/10 bg-white/5 p-4">
+            <div className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/35">Signature phrase</div>
+            <div className="mt-1 text-base font-medium italic">&ldquo;{l.mostUsedPhrase}&rdquo;</div>
+          </div>
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            {[
+              ["Vocabulary", l.vocabularyLevel],
+              ["Writing", l.writingStyle],
+              ["Prompting", l.promptStyle],
+              ["Questions", l.questionStyle],
+              ["Complexity", l.averageComplexity],
+              ["Tone", analysis.personality.communicationStyle],
+            ].map(([label, value]) => (
+              <div key={label} className="border-t border-white/8 pt-2">
+                <div className="font-mono text-[9px] uppercase tracking-[0.15em] text-white/35">{label}</div>
+                <div className="mt-0.5 font-medium">{value}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </CardShell>
+  );
+}
+
+function InterestsCard({ analysis }: { analysis: Analysis }) {
   const { interests } = analysis;
   return (
     <CardShell theme="interests">
-      <CardLabel>Your Interests</CardLabel>
-      <h2 className="mt-3 font-display text-[2.6rem] md:text-6xl font-bold leading-[0.95] tracking-tight">
-        What you&apos;re <span className="card-pop">into</span>
-      </h2>
-
-      <div className="mt-7 flex flex-wrap gap-1.5">
-        {interests.topTopics.map((t, i) => (
-          <motion.span
-            key={t}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.04 + i * 0.035, duration: 0.3, ease: "easeOut" }}
-            className={cn(
-              "rounded-md px-2.5 py-1.5 text-sm font-semibold",
-              i < 4
-                ? "bg-white text-black"
-                : "border border-white/20 bg-black/15 text-white/80"
-            )}
-          >
-            {t}
-          </motion.span>
-        ))}
-      </div>
-
-      <div className="mt-auto grid grid-cols-2 gap-3 pt-8">
-        <Tile className="p-4">
-          <TileLabel>Favorite domain</TileLabel>
-          <div className="mt-1 font-display text-lg font-bold leading-snug">{interests.favoriteDomain}</div>
-        </Tile>
-        <Tile className="p-4">
-          <TileLabel>Most discussed</TileLabel>
-          <div className="mt-1 font-display text-lg font-bold leading-snug">{interests.mostDiscussedArea}</div>
-        </Tile>
-      </div>
-    </CardShell>
-  );
-}
-
-export function StrengthsCard({ analysis }: { analysis: Analysis }) {
-  return (
-    <CardShell theme="strengths">
-      <CardLabel>Your Strengths</CardLabel>
-      <h2 className="mt-3 font-display text-[2.6rem] md:text-6xl font-bold leading-[0.95] tracking-tight">
-        What makes you <span className="card-pop">great</span>
-      </h2>
-
-      <div className="mt-6 border-t border-white/15">
-        {analysis.strengths.map((s, i) => (
-          <motion.div
-            key={s}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.08 + i * 0.05, duration: 0.3, ease: "easeOut" }}
-            className="flex items-start gap-4 border-b border-white/15 py-4"
-          >
-            <span className="font-mono text-[10px] leading-5 text-white/40">
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            <span className="font-display text-lg font-semibold leading-snug">{s}</span>
-          </motion.div>
-        ))}
-      </div>
-
-      <div className="mt-auto pt-8">
-        <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
-          Room to grow
-        </div>
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {analysis.improvement.map((imp) => (
-            <span
-              key={imp}
-              className="rounded-md border border-white/20 bg-black/15 px-2.5 py-1 text-xs font-medium text-white/75"
+      <div className="flex h-full flex-col">
+        <SectionLabel>Your Interests</SectionLabel>
+        <Headline>What you&apos;re <Highlight>into</Highlight></Headline>
+        <div className="mt-4 flex flex-wrap gap-1.5">
+          {interests.topTopics.slice(0, 10).map((t, i) => (
+            <motion.span
+              key={t}
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.03 + i * 0.03, duration: 0.25 }}
+              className={cn(
+                "rounded-md px-2.5 py-1.5 text-sm font-semibold",
+                i < 3 ? "bg-white text-black" : "border border-white/15 bg-white/5 text-white/85"
+              )}
             >
-              {imp}
-            </span>
+              {t}
+            </motion.span>
           ))}
         </div>
+        <div className="mt-auto grid grid-cols-2 gap-2 pt-6">
+          <div className="rounded-lg border border-white/10 bg-white/5 p-3">
+            <SectionLabel>Favorite</SectionLabel>
+            <div className="font-display text-lg font-bold">{interests.favoriteDomain}</div>
+          </div>
+          <div className="rounded-lg border border-white/10 bg-white/5 p-3">
+            <SectionLabel>Most Discussed</SectionLabel>
+            <div className="font-display text-lg font-bold">{interests.mostDiscussedArea}</div>
+          </div>
+        </div>
       </div>
     </CardShell>
   );
 }
 
-export function FunFactsCard({ analysis }: { analysis: Analysis }) {
+function StrengthsCard({ analysis }: { analysis: Analysis }) {
+  return (
+    <CardShell theme="strengths">
+      <div className="flex h-full flex-col">
+        <SectionLabel>Your Strengths</SectionLabel>
+        <Headline>What makes you <Highlight>great</Highlight></Headline>
+        <div className="mt-4 border-t border-white/8">
+          {analysis.strengths.map((s, i) => (
+            <motion.div
+              key={s}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.04 + i * 0.04, duration: 0.25 }}
+              className="flex items-center gap-3 py-3 border-b border-white/5 last:border-0"
+            >
+              <span className="font-mono text-[11px] text-white/25 w-6 text-right">{String(i + 1).padStart(2, "0")}</span>
+              <span className="font-display text-base font-semibold">{s}</span>
+            </motion.div>
+          ))}
+        </div>
+        <div className="mt-auto pt-6">
+          <SectionLabel>Room to Grow</SectionLabel>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {analysis.improvement.map((imp) => (
+              <Chip key={imp}>{imp}</Chip>
+            ))}
+          </div>
+        </div>
+      </div>
+    </CardShell>
+  );
+}
+
+function FunFactsCard({ analysis }: { analysis: Analysis }) {
   const f = analysis.fun;
   const rows = [
     ["Signature prompt", f.signaturePrompt, "📝"],
     ["Biggest rabbit hole", f.biggestRabbitHole, "🐇"],
     ["Wildest question", f.wildestQuestion, "🤯"],
-    ["Most creative moment", f.mostCreativeMoment, "🎨"],
+    ["Creative moment", f.mostCreativeMoment, "🎨"],
     ["Funniest insight", f.funniestInsight, "😄"],
   ];
   return (
     <CardShell theme="fun">
-      <CardLabel>Fun Facts</CardLabel>
-      <h2 className="mt-3 font-display text-[2.6rem] md:text-6xl font-bold leading-[0.95] tracking-tight">
-        The <span className="card-pop">fun</span> stuff
-      </h2>
-      <div className="mt-5 border-t border-white/15">
-        {rows.map(([label, value, emoji], i) => (
-          <motion.div
-            key={label}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.08 + i * 0.05, duration: 0.3, ease: "easeOut" }}
-            className="flex gap-4 border-b border-white/15 py-4"
-          >
-            <span className="text-lg leading-5 opacity-80">{emoji}</span>
-            <div className="min-w-0">
-              <div className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/45">{label}</div>
-              <div className="mt-1 text-sm font-medium leading-snug">{value}</div>
-            </div>
-          </motion.div>
-        ))}
+      <div className="flex h-full flex-col">
+        <SectionLabel>Fun Facts</SectionLabel>
+        <Headline>The <Highlight>fun</Highlight> stuff</Headline>
+        <div className="mt-4 border-t border-white/8">
+          {rows.map(([label, value, emoji], i) => (
+            <motion.div
+              key={label}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.04 + i * 0.04, duration: 0.25 }}
+              className="flex gap-3 py-3 border-b border-white/5 last:border-0"
+            >
+              <span className="text-lg leading-none">{emoji}</span>
+              <div className="min-w-0 flex-1">
+                <div className="font-mono text-[9px] uppercase tracking-[0.15em] text-white/35">{label}</div>
+                <div className="mt-0.5 text-sm font-medium leading-snug">{value}</div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
       </div>
     </CardShell>
   );
 }
 
-export function AchievementsCard({ analysis }: { analysis: Analysis }) {
+function AchievementsCard({ analysis }: { analysis: Analysis }) {
   return (
     <CardShell theme="achievements">
-      <CardLabel>Achievements Unlocked</CardLabel>
-      <h2 className="mt-3 font-display text-[2.6rem] md:text-6xl font-bold leading-[0.95] tracking-tight">
-        Your <span className="card-pop">badges</span>
-      </h2>
-      <div className="mt-7 grid grid-cols-2 gap-2">
-        {analysis.achievements.map((a, i) => (
-          <motion.div
-            key={a}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.06 + i * 0.05, duration: 0.3, ease: "easeOut" }}
-            className="flex min-h-24 flex-col justify-between rounded-lg border border-white/15 bg-black/20 p-4"
-          >
-            <span className="font-mono text-[10px] text-white/35">
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            <div className="mt-3">
-              <span className="text-base">🏅</span>
-              <div className="mt-1 text-sm font-semibold leading-tight">{a}</div>
-            </div>
-          </motion.div>
-        ))}
+      <div className="flex h-full flex-col">
+        <SectionLabel>Achievements Unlocked</SectionLabel>
+        <Headline>Your <Highlight>badges</Highlight></Headline>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          {analysis.achievements.map((a, i) => (
+            <motion.div
+              key={a}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.03 + i * 0.04, duration: 0.25 }}
+              className="flex min-h-[100px] flex-col justify-between rounded-lg border border-white/10 bg-white/5 p-4"
+            >
+              <span className="font-mono text-[10px] text-white/25">{String(i + 1).padStart(2, "0")}</span>
+              <div className="mt-3">
+                <span className="text-base">🏅</span>
+                <div className="mt-1 text-sm font-semibold leading-tight">{a}</div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
       </div>
     </CardShell>
   );
 }
 
-export function CareerCard({ analysis }: { analysis: Analysis }) {
+function CareerCard({ analysis }: { analysis: Analysis }) {
   const c = analysis.career;
   const p = analysis.productivity;
   const matches = [
@@ -555,213 +555,199 @@ export function CareerCard({ analysis }: { analysis: Analysis }) {
     { career: c.secondMatch, score: 88 },
     { career: c.thirdMatch, score: 82 },
   ];
-
   return (
     <CardShell theme="career">
-      <CardLabel>Career Match</CardLabel>
-      <h2 className="mt-3 font-display text-[2.6rem] md:text-6xl font-bold leading-[0.95] tracking-tight">
-        Built for <span className="card-pop">this</span>
-      </h2>
-
-      <div className="mt-7 space-y-5">
-        {matches.map((item, i) => (
-          <motion.div
-            key={item.career}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.08 + i * 0.07, duration: 0.35, ease: "easeOut" }}
-          >
-            <div className="flex items-baseline justify-between gap-3">
-              <div className="flex min-w-0 items-baseline gap-3">
-                <span className="font-mono text-[10px] text-white/35">0{i + 1}</span>
-                <span className="truncate font-display text-xl font-bold">{item.career}</span>
+      <div className="flex h-full flex-col">
+        <SectionLabel>Career Match</SectionLabel>
+        <Headline>Built for <Highlight>this</Highlight></Headline>
+        <div className="mt-4 space-y-4">
+          {matches.map((item, i) => (
+            <motion.div
+              key={item.career}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.04 + i * 0.05, duration: 0.3 }}
+            >
+              <div className="flex items-baseline justify-between gap-3 mb-1.5">
+                <div className="flex items-baseline gap-3 min-w-0">
+                  <span className="font-mono text-[10px] text-white/25">0{i + 1}</span>
+                  <span className="truncate font-display text-xl font-bold">{item.career}</span>
+                </div>
+                <span className="font-mono text-[11px] tabular-nums text-white/50">{item.score}%</span>
               </div>
-              <span className="font-mono text-[10px] tabular-nums text-white/55">{item.score}%</span>
-            </div>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/15">
-              <motion.div
-                className="h-full rounded-full bg-white"
-                initial={{ width: 0 }}
-                animate={{ width: `${item.score}%` }}
-                transition={{ duration: 0.7, delay: 0.15 + i * 0.1, ease: "easeOut" }}
-              />
-            </div>
-          </motion.div>
-        ))}
-      </div>
-
-      <div className="mt-auto grid grid-cols-2 gap-3 pt-8">
-        <Tile className="p-4">
-          <TileLabel>Hours saved / week</TileLabel>
-          <div className="mt-1 font-display text-4xl font-bold leading-none">
-            {p.estimatedHoursSaved.replace(/[^\d.]/g, "")}
+              <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
+                <motion.div className="h-full rounded-full bg-white" initial={{ width: 0 }} animate={{ width: `${item.score}%` }} transition={{ duration: 0.6, delay: 0.1 + i * 0.1, ease: "easeOut" }} />
+              </div>
+            </motion.div>
+          ))}
+        </div>
+        <div className="mt-auto grid grid-cols-2 gap-2 pt-6">
+          <div className="rounded-lg border border-white/10 bg-white/5 p-3">
+            <SectionLabel>Hours Saved / Week</SectionLabel>
+            <div className="font-display text-3xl font-bold">{p.estimatedHoursSaved.replace(/[^\d.]/g, "")}</div>
           </div>
-        </Tile>
-        <Tile className="p-4">
-          <TileLabel>Primary use</TileLabel>
-          <div className="mt-1 text-sm font-semibold leading-snug">{p.mostCommonUse}</div>
-        </Tile>
+          <div className="rounded-lg border border-white/10 bg-white/5 p-3">
+            <SectionLabel>Primary Use</SectionLabel>
+            <div className="mt-1 text-sm font-semibold leading-snug">{p.mostCommonUse}</div>
+          </div>
+        </div>
       </div>
     </CardShell>
   );
 }
 
-export function PredictionsCard({ analysis }: { analysis: Analysis }) {
+function PredictionsCard({ analysis }: { analysis: Analysis }) {
   const pr = analysis.prediction;
-  const predictions = [
+  const items = [
     { label: "Next skill to master", value: pr.nextSkill, emoji: "🚀" },
-    { label: "Next challenge ahead", value: pr.nextChallenge, emoji: "🎯" },
-    { label: "Book recommendation", value: pr.bookRecommendation, emoji: "📚" },
+    { label: "Next challenge", value: pr.nextChallenge, emoji: "🎯" },
+    { label: "Book to read", value: pr.bookRecommendation, emoji: "📚" },
     { label: "Project to build", value: pr.projectRecommendation, emoji: "🛠️" },
     { label: "Learning path", value: pr.learningRecommendation, emoji: "🧭" },
   ];
-
   return (
     <CardShell theme="predictions">
-      <CardLabel>Looking Ahead</CardLabel>
-      <h2 className="mt-3 font-display text-[2.6rem] md:text-6xl font-bold leading-[0.95] tracking-tight">
-        Your <span className="card-pop">future</span>
-      </h2>
-
-      <div className="mt-6 border-t border-white/15">
-        {predictions.map((p, i) => (
-          <motion.div
-            key={p.label}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.06 + i * 0.05, duration: 0.3, ease: "easeOut" }}
-            className="flex gap-4 border-b border-white/15 py-3.5"
-          >
-            <span className="text-lg leading-5 opacity-80">{p.emoji}</span>
-            <div className="min-w-0 flex-1">
-              <div className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/45">{p.label}</div>
-              <div className="mt-1 text-sm font-medium leading-snug">{p.value}</div>
-            </div>
-          </motion.div>
-        ))}
+      <div className="flex h-full flex-col">
+        <SectionLabel>Looking Ahead</SectionLabel>
+        <Headline>Your <Highlight>future</Highlight></Headline>
+        <div className="mt-4 border-t border-white/8">
+          {items.map((item, i) => (
+            <motion.div
+              key={item.label}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.04 + i * 0.04, duration: 0.25 }}
+              className="flex gap-3 py-3 border-b border-white/5 last:border-0"
+            >
+              <span className="text-lg leading-none shrink-0">{item.emoji}</span>
+              <div className="min-w-0 flex-1">
+                <div className="font-mono text-[9px] uppercase tracking-[0.15em] text-white/35">{item.label}</div>
+                <div className="mt-0.5 text-sm font-medium leading-snug">{item.value}</div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
       </div>
     </CardShell>
   );
 }
 
-export function TopWordsCard({ analysis }: { analysis: Analysis }) {
+function TopWordsCard({ analysis }: { analysis: Analysis }) {
   const words = analysis.language.mostUsedWord
     ? [analysis.language.mostUsedWord, "think", "what", "how", "why", "can", "you", "help", "explain", "like", "would", "could", "should", "maybe", "actually", "really", "basically", "literally", "probably", "definitely"]
     : ["think", "what", "how", "why", "can", "you", "help", "explain", "like", "would", "could", "should", "maybe", "actually", "really", "basically", "literally", "probably", "definitely"];
   const topWords = words.slice(0, 20);
   return (
     <CardShell theme="communication">
-      <CardLabel>Your Vocabulary</CardLabel>
-      <h2 className="mt-3 font-display text-[2.6rem] md:text-6xl font-bold leading-[0.95] tracking-tight">
-        Top <span className="card-pop">20 words</span>
-      </h2>
-      <div className="mt-8 flex flex-1 flex-wrap content-center items-center justify-center gap-2">
-        {topWords.map((w, i) => (
-          <motion.span
-            key={w}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.03 * i, duration: 0.3, ease: "easeOut" }}
-            className={cn(
-              "rounded-md font-display font-bold",
-              i === 0
-                ? "bg-white px-3 py-1.5 text-2xl text-black"
-                : i < 4
-                  ? "bg-white/90 px-2.5 py-1 text-xl text-black"
-                  : i < 10
-                    ? "bg-black/20 px-2.5 py-1 text-lg text-white"
-                    : "px-2 py-0.5 text-base text-white/60"
-            )}
-          >
-            {w}
-          </motion.span>
-        ))}
+      <div className="flex h-full flex-col items-center justify-center text-center">
+        <SectionLabel>Your Vocabulary</SectionLabel>
+        <Headline>Top <Highlight>20 words</Highlight></Headline>
+        <div className="mt-6 flex-1 flex flex-wrap items-center justify-center gap-1.5">
+          {topWords.map((w, i) => (
+            <motion.span
+              key={w}
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.02 * i, duration: 0.25 }}
+              className={cn(
+                "rounded-md font-display font-bold select-none",
+                i === 0 ? "bg-white px-3 py-1.5 text-2xl text-black" :
+                i < 3 ? "bg-white/90 px-2.5 py-1 text-xl text-black" :
+                i < 8 ? "bg-white/10 px-2.5 py-1 text-lg text-white" :
+                "px-2 py-0.5 text-base text-white/60"
+              )}
+            >
+              {w}
+            </motion.span>
+          ))}
+        </div>
+        <p className="border-t border-white/8 pt-4 font-mono text-[9px] uppercase tracking-[0.2em] text-white/35">
+          Based on your most used word
+        </p>
       </div>
-      <p className="border-t border-white/15 pt-4 text-center font-mono text-[9px] uppercase tracking-[0.2em] text-white/40">
-        Based on your most used word
-      </p>
     </CardShell>
   );
 }
 
-export function PetPeevesCard({ analysis: _analysis }: { analysis: Analysis }) {
+function PetPeevesCard({ analysis: _analysis }: { analysis: Analysis }) {
   const peeves = [
-    "Vague prompts like &ldquo;do something cool&rdquo;",
-    "A wall of code with no explanation",
-    "Being treated like a search engine, not a thinking partner",
-    "Prompts that assume context you never shared",
-    "&ldquo;Make it better&rdquo; without saying how",
-    "Conversations that go in circles as the goal shifts",
+    "Vague prompts like \"do something cool\"",
+    "Code walls with no explanation",
+    "Being treated like a search engine",
+    "Assumed context you never shared",
+    "\"Make it better\" without direction",
+    "Circular conversations with shifting goals",
   ];
   return (
     <CardShell theme="fun">
-      <CardLabel>Pet Peeves</CardLabel>
-      <h2 className="mt-3 font-display text-[2.6rem] md:text-6xl font-bold leading-[0.95] tracking-tight">
-        Things that make me <span className="card-pop">grumpy</span>
-      </h2>
-      <div className="mt-6 border-t border-white/15">
-        {peeves.map((p, i) => (
-          <motion.div
-            key={p}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.05 + i * 0.05, duration: 0.3, ease: "easeOut" }}
-            className="flex gap-3 border-b border-white/15 py-4 text-sm font-medium leading-snug"
-          >
-            <span className="font-mono text-[10px] leading-5 text-white/35">0{i + 1}</span>
-            <span>{p}</span>
-          </motion.div>
-        ))}
+      <div className="flex h-full flex-col">
+        <SectionLabel>Pet Peeves</SectionLabel>
+        <Headline>Things that make me <Highlight>grumpy</Highlight></Headline>
+        <div className="mt-4 border-t border-white/8">
+          {peeves.map((p, i) => (
+            <motion.div
+              key={p}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.04 + i * 0.04, duration: 0.25 }}
+              className="flex gap-3 py-3 border-b border-white/5 last:border-0"
+            >
+              <span className="font-mono text-[10px] text-white/25 shrink-0">{String(i + 1).padStart(2, "0")}</span>
+              <span className="text-sm font-medium leading-snug">{p}</span>
+            </motion.div>
+          ))}
+        </div>
       </div>
     </CardShell>
   );
 }
 
-export function QuestionPatternsCard({ analysis }: { analysis: Analysis }) {
-  const patterns = [
+function QuestionPatternsCard({ analysis }: { analysis: Analysis }) {
+  const items = [
     { label: "Most focused question", value: analysis.language.questionStyle, emoji: "🎯" },
-    { label: "Weirdest thing you asked", value: analysis.fun.wildestQuestion, emoji: "🤯" },
+    { label: "Weirdest thing asked", value: analysis.fun.wildestQuestion, emoji: "🤯" },
     { label: "Most creative prompt", value: analysis.fun.mostCreativeMoment, emoji: "🎨" },
     { label: "Biggest rabbit hole", value: analysis.fun.biggestRabbitHole, emoji: "🐇" },
-    { label: "Funniest insight about you", value: analysis.fun.funniestInsight, emoji: "😄" },
+    { label: "Funniest insight", value: analysis.fun.funniestInsight, emoji: "😄" },
     { label: "Signature prompt style", value: analysis.fun.signaturePrompt, emoji: "📝" },
   ];
   return (
     <CardShell theme="interests">
-      <CardLabel>Question DNA</CardLabel>
-      <h2 className="mt-3 font-display text-[2.6rem] md:text-6xl font-bold leading-[0.95] tracking-tight">
-        Your prompt <span className="card-pop">patterns</span>
-      </h2>
-      <div className="mt-6 border-t border-white/15">
-        {patterns.map((p, i) => (
-          <motion.div
-            key={p.label}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.05 + i * 0.05, duration: 0.3, ease: "easeOut" }}
-            className="flex gap-4 border-b border-white/15 py-3.5"
-          >
-            <span className="text-lg leading-5 opacity-80">{p.emoji}</span>
-            <div className="min-w-0">
-              <div className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/45">{p.label}</div>
-              <div className="mt-0.5 text-sm font-medium leading-snug">{p.value}</div>
-            </div>
-          </motion.div>
-        ))}
+      <div className="flex h-full flex-col">
+        <SectionLabel>Question DNA</SectionLabel>
+        <Headline>Your prompt <Highlight>patterns</Highlight></Headline>
+        <div className="mt-4 border-t border-white/8">
+          {items.map((item, i) => (
+            <motion.div
+              key={item.label}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.04 + i * 0.04, duration: 0.25 }}
+              className="flex gap-3 py-3 border-b border-white/5 last:border-0"
+            >
+              <span className="text-lg leading-none shrink-0">{item.emoji}</span>
+              <div className="min-w-0">
+                <div className="font-mono text-[9px] uppercase tracking-[0.15em] text-white/35">{item.label}</div>
+                <div className="mt-0.5 text-sm font-medium leading-snug">{item.value}</div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
       </div>
     </CardShell>
   );
 }
 
-export function MusicCard({
-  analysis,
-  spotifyTracks,
-  onPlayerOpen,
-}: {
-  analysis: Analysis;
-  spotifyTracks?: Record<string, string[]>;
-  onPlayerOpen?: (open: boolean) => void;
-}) {
+// ============================================
+// MUSIC CARD - IN-APP PLAYBACK
+// ============================================
+
+function extractSpotifyTrackId(url: string): string | null {
+  const m = url.match(/track\/([a-zA-Z0-9]+)/);
+  return m ? m[1] : null;
+}
+
+function MusicCard({ analysis, spotifyTracks, onPlayerOpen }: { analysis: Analysis; spotifyTracks?: Record<string, string[]>; onPlayerOpen?: (open: boolean) => void }) {
   const username = analysis.profile.username?.toLowerCase() || "you";
   const seed = username.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
 
@@ -780,169 +766,112 @@ export function MusicCard({
     { artist: "Fola", tracks: ["Tonight", "Mandem", "Who Does That?", "Alone", "Overdue"], emoji: "🌿" },
   ];
 
-  const alt = [
-    { artist: "The Weeknd", tracks: ["Blinding Lights", "Save Your Tears", "Starboy", "Die For You", "Creepin'"], emoji: "🌑" },
-    { artist: "Drake", tracks: ["God's Plan", "Hotline Bling", "One Dance", "Passionfruit", "Nice For What"], emoji: "🦉" },
-    { artist: "SZA", tracks: ["Kill Bill", "Good Days", "Snooze", "The Weekend", "Love Language"], emoji: "🦋" },
-    { artist: "Travis Scott", tracks: ["Sicko Mode", "Goosebumps", "Highest In The Room", "Antidote", "Butterfly Effect"], emoji: "🦂" },
-    { artist: "Tyler, The Creator", tracks: ["See You Again", "EARFQUAKE", "New Magic Wand", "Who Dat Boy", "Yonkers"], emoji: "🌸" },
-    { artist: "Frank Ocean", tracks: ["Nights", "Thinkin Bout You", "Self Control", "White Ferrari", "Ivy"], emoji: "🧡" },
-  ];
+  const pick = afrobeats[seed % afrobeats.length];
+  const tracks = pick.tracks.slice(0, 5).map((title, i) => ({
+    title,
+    artist: pick.artist,
+    spotifyUrl: spotifyTracks?.[pick.artist]?.[i] || `https://open.spotify.com/search/${encodeURIComponent(`${title} ${pick.artist}`)}`,
+    trackId: extractSpotifyTrackId(spotifyTracks?.[pick.artist]?.[i] || ""),
+  }));
 
-  const pick = (arr: typeof afrobeats) => arr[seed % arr.length];
-  const main = pick(afrobeats);
-  const altPick = pick(alt);
-
-  const vibeMap: Record<string, string> = {
-    high: "Turn up the volume",
-    moderate: "Perfect background groove",
-    low: "Late-night chill mode",
-  };
+  const [active, setActive] = useState<number | null>(null);
   const energy = analysis.productivity?.estimatedHoursSaved?.includes("high") ? "high" :
     analysis.personality?.creativityLevel?.toLowerCase().includes("high") ? "high" :
     analysis.personality?.curiosityLevel?.toLowerCase().includes("low") ? "low" : "moderate";
-
-  const tracks = main.tracks.slice(0, 5).map((track, i) => {
-    const spotifyUrl = spotifyTracks?.[main.artist]?.[i] || `https://open.spotify.com/search/${encodeURIComponent(`${track} ${main.artist}`)}`;
-    return { title: track, spotifyUrl, trackId: extractSpotifyTrackId(spotifyUrl) };
-  });
-
-  const [active, setActive] = useState<number | null>(null);
+  const vibe = energy === "high" ? "Turn up the volume" :
+    energy === "low" ? "Late-night chill mode" : "Perfect background groove";
 
   return (
     <CardShell theme="fun">
-      <CardLabel>Your Soundtrack</CardLabel>
-      <h2 className="mt-3 font-display text-[2.6rem] md:text-6xl font-bold leading-[0.95] tracking-tight">
-        The <span className="card-pop">playlist</span> of your life
-      </h2>
+      <div className="flex h-full flex-col">
+        <SectionLabel>Your Soundtrack</SectionLabel>
+        <Headline>The <Highlight>playlist</Highlight> of your life</Headline>
 
-      <div className="mt-5 flex items-center justify-between gap-4 rounded-lg bg-black/25 p-4">
-        <div className="min-w-0">
-          <div className="font-mono text-[9px] uppercase tracking-[0.2em] text-white/45">
-            Afrobeats soulmate
+        {/* Artist Hero */}
+        <div className="mt-4 flex items-center justify-between gap-4 rounded-lg bg-white/5 border border-white/10 p-4">
+          <div className="min-w-0">
+            <div className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/35">Afrobeats soulmate</div>
+            <div className="mt-1 truncate font-display text-2xl font-bold">{pick.artist}</div>
+            <div className="mt-1 text-xs text-white/45">Matched to {analysis.personality?.personalityType}</div>
           </div>
-          <div className="mt-1 truncate font-display text-3xl font-bold leading-none">{main.artist}</div>
-          <div className="mt-1.5 text-xs text-white/55">
-            Matched to {analysis.personality?.personalityType}
-          </div>
-        </div>
-        <div className="grid size-14 shrink-0 place-items-center rounded-full bg-black/30 ring-1 ring-white/15">
-          <span className="font-display text-xl font-bold">{main.artist.charAt(0)}</span>
-        </div>
-      </div>
-
-      <div className="mt-3">
-        {tracks.map((track, i) => (
-          <div key={track.title} className="border-b border-white/10 last:border-b-0">
-            <button
-              type="button"
-              onClick={() => {
-                const next = active === i ? null : i;
-                setActive(next);
-                onPlayerOpen?.(next !== null);
-              }}
-              aria-expanded={active === i}
-              className="group flex w-full items-center gap-3 rounded-md px-1 py-2.5 text-left transition-colors hover:bg-white/10"
-            >
-              <span className="w-4 font-mono text-[10px] text-white/35">{i + 1}</span>
-              <span
-                className={cn(
-                  "grid size-8 shrink-0 place-items-center rounded-full border border-white/25 transition-colors",
-                  active === i ? "bg-white text-black" : "bg-black/20 text-white group-hover:bg-white/10"
-                )}
-              >
-                {active === i ? (
-                  <Pause className="size-3.5 fill-current" />
-                ) : (
-                  <Play className="ml-0.5 size-3.5 fill-current" />
-                )}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold">{track.title}</span>
-                <span className="block truncate font-mono text-[9px] uppercase tracking-[0.14em] text-white/40">
-                  {main.artist}
-                </span>
-              </span>
-            </button>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-auto flex items-center justify-between gap-3 border-t border-white/15 pt-4">
-        <div className="min-w-0">
-          <div className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/45">Crossover</div>
-          <div className="mt-0.5 truncate text-sm font-semibold">
-            {altPick.artist} · {altPick.tracks[0]}
+          <div className="grid size-14 shrink-0 place-items-center rounded-full bg-white/10 ring-1 ring-white/10">
+            <span className="font-display text-xl font-bold">{pick.emoji}</span>
           </div>
         </div>
-        <div className="shrink-0 text-right">
-          <div className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/45">Mood</div>
-          <div className="mt-0.5 text-sm font-semibold">{vibeMap[energy]}</div>
-        </div>
-      </div>
 
-      <AnimatePresence>
-        {active !== null && tracks[active] && (
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 14 }}
-            transition={{ duration: 0.22, ease: "easeOut" }}
-            className="absolute inset-x-2 bottom-24 z-20 rounded-xl border border-white/15 bg-[#15121b]/95 p-3 shadow-2xl shadow-black/50 backdrop-blur-md"
-          >
-            <div className="flex items-center justify-between gap-3 pb-2.5">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">{tracks[active].title}</p>
-                <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-white/45">{main.artist}</p>
-              </div>
+        {/* Track List with Inline Player */}
+        <div className="mt-3 flex-1 overflow-y-auto space-y-1 pr-1">
+          {tracks.map((track, i) => (
+            <div key={track.title} className="border-b border-white/5">
               <button
                 type="button"
                 onClick={() => {
-                  setActive(null);
-                  onPlayerOpen?.(false);
+                  const next = active === i ? null : i;
+                  setActive(next);
+                  onPlayerOpen?.(next !== null);
                 }}
-                aria-label="Close player"
-                className="grid size-7 shrink-0 place-items-center rounded-md bg-white/10 text-white/70 transition-colors hover:bg-white/15 hover:text-white"
+                aria-expanded={active === i}
+                className="group flex w-full items-center gap-3 rounded-md px-1 py-2.5 text-left transition-colors hover:bg-white/5"
               >
-                <X className="size-3.5" />
+                <span className="w-5 font-mono text-[10px] text-white/25 text-right">{i + 1}</span>
+                <span className={cn(
+                  "grid size-8 shrink-0 place-items-center rounded-full border border-white/20 transition-colors",
+                  active === i ? "bg-white text-black" : "bg-white/5 text-white group-hover:bg-white/10"
+                )}>
+                  {active === i ? <Pause className="size-3.5" /> : <Play className="ml-0.5 size-3.5" />}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="block truncate text-sm font-semibold">{track.title}</div>
+                  <div className="block truncate font-mono text-[9px] uppercase tracking-[0.12em] text-white/35">{track.artist}</div>
+                </div>
               </button>
+              {active === i && (
+                <AnimatePresence>
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="mt-1.5 rounded-md border border-white/10 bg-white/5 overflow-hidden"
+                  >
+                    {track.trackId ? (
+                      <iframe
+                        src={`https://open.spotify.com/embed/track/${track.trackId}?utm_source=generator&theme=0`}
+                        width="100%" height="80" frameBorder="0"
+                        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                        loading="lazy"
+                        title={`${track.title} — ${track.artist}`}
+                        className="w-full"
+                      />
+                    ) : (
+                      <div className="flex items-center justify-between p-3">
+                        <span className="text-xs text-white/45">Preview unavailable</span>
+                        <a href={track.spotifyUrl} target="_blank" rel="noopener noreferrer"
+                          className="font-mono text-[9px] uppercase tracking-[0.15em] text-white/60 hover:text-white">
+                          Open Spotify
+                        </a>
+                      </div>
+                    )}
+                  </motion.div>
+                </AnimatePresence>
+              )}
             </div>
-            {tracks[active].trackId ? (
-              <iframe
-                src={`https://open.spotify.com/embed/track/${tracks[active].trackId}?utm_source=generator&theme=0`}
-                width="100%"
-                height="80"
-                frameBorder="0"
-                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                title={`${tracks[active].title} — ${main.artist}`}
-                className="w-full rounded-md border-0"
-              />
-            ) : (
-              <div className="flex items-center justify-between gap-3 rounded-md bg-black/30 px-3 py-3">
-                <span className="text-xs text-white/55">Preview unavailable for this track</span>
-                <a
-                  href={tracks[active].spotifyUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="shrink-0 font-mono text-[9px] uppercase tracking-[0.16em] text-white/70 hover:text-white"
-                >
-                  Open Spotify ↗
-                </a>
-              </div>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+          ))}
+        </div>
+
+        {/* Footer */}
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-white/8 pt-4">
+          <div className="text-right">
+            <div className="font-mono text-[9px] uppercase tracking-[0.15em] text-white/35">Mood</div>
+            <div className="mt-0.5 text-sm font-semibold">{vibe}</div>
+          </div>
+        </div>
+      </div>
     </CardShell>
   );
 }
 
-function extractSpotifyTrackId(url: string): string | null {
-  const match = url.match(/track\/([a-zA-Z0-9]+)/);
-  return match ? match[1] : null;
-}
-
-export function PhoneHabitsCard({ analysis }: { analysis: Analysis }) {
+function PhoneHabitsCard({ analysis }: { analysis: Analysis }) {
   const hours = analysis.productivity?.estimatedHoursSaved || "5 hours/week";
   const use = analysis.productivity?.mostCommonUse || "Learning new things";
   const research = analysis.productivity?.researchLevel || "Medium";
@@ -957,60 +886,42 @@ export function PhoneHabitsCard({ analysis }: { analysis: Analysis }) {
     { label: "Coding level", value: coding, emoji: "⌨️" },
   ];
 
-  const fingerprint = [
-    analysis.language?.promptStyle,
-    analysis.language?.questionStyle,
-    analysis.language?.writingStyle,
-  ].filter(Boolean) as string[];
+  const fp = [analysis.language?.promptStyle, analysis.language?.questionStyle, analysis.language?.writingStyle].filter(Boolean) as string[];
 
   return (
     <CardShell theme="scores">
-      <CardLabel>Phone Habits</CardLabel>
-      <h2 className="mt-3 font-display text-[2.6rem] md:text-6xl font-bold leading-[0.95] tracking-tight">
-        How you <span className="card-pop">use AI</span> daily
-      </h2>
-
-      <div className="mt-7 grid grid-cols-2 gap-2">
-        {habits.map((h, i) => (
-          <motion.div
-            key={h.label}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.06 + i * 0.05, duration: 0.3, ease: "easeOut" }}
-            className={cn(
-              "rounded-lg border border-white/15 bg-black/20 p-4",
-              i === 0 && "col-span-2"
-            )}
-          >
-            <div className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/45">{h.label}</div>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-base">{h.emoji}</span>
-              <span className="font-display text-base font-bold leading-snug">{h.value}</span>
-            </div>
-          </motion.div>
-        ))}
-      </div>
-
-      <div className="mt-5 border-t border-white/15 pt-4">
-        <div className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/45">
-          Prompt fingerprint
-        </div>
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
-          {fingerprint.map((s) => (
-            <span
-              key={s}
-              className="rounded-md border border-white/20 bg-black/15 px-2.5 py-1 text-xs font-medium text-white/75"
+      <div className="flex h-full flex-col">
+        <SectionLabel>Phone Habits</SectionLabel>
+        <Headline>How you <Highlight>use AI</Highlight> daily</Headline>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          {habits.map((h, i) => (
+            <motion.div
+              key={h.label}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.03 + i * 0.04, duration: 0.25 }}
+              className={cn("rounded-lg border border-white/10 bg-white/5 p-4", i === 0 && "col-span-2")}
             >
-              {s}
-            </span>
+              <div className="font-mono text-[9px] uppercase tracking-[0.15em] text-white/35">{h.label}</div>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="text-base">{h.emoji}</span>
+                <span className="font-display text-base font-bold leading-snug">{h.value}</span>
+              </div>
+            </motion.div>
           ))}
+        </div>
+        <div className="mt-auto pt-4 border-t border-white/8">
+          <SectionLabel>Prompt Fingerprint</SectionLabel>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {fp.map((s) => <Chip key={s}>{s}</Chip>)}
+          </div>
         </div>
       </div>
     </CardShell>
   );
 }
 
-export function PersonalityRadarCard({ analysis }: { analysis: Analysis }) {
+function PersonalityRadarCard({ analysis }: { analysis: Analysis }) {
   const dims = [
     { key: "creativity", label: "Creativity" },
     { key: "leadership", label: "Leadership" },
@@ -1022,100 +933,115 @@ export function PersonalityRadarCard({ analysis }: { analysis: Analysis }) {
     { key: "innovation", label: "Innovation" },
   ] as const;
   const scores = analysis.scores;
-  const strongest = [...dims].sort(
-    (a, b) => scores[b.key] - scores[a.key]
-  )[0];
-  const weakest = [...dims].sort(
-    (a, b) => scores[a.key] - scores[b.key]
-  )[0];
+  const strongest = [...dims].sort((a, b) => scores[b.key] - scores[a.key])[0];
+  const weakest = [...dims].sort((a, b) => scores[a.key] - scores[b.key])[0];
 
   return (
     <CardShell theme="thinking">
-      <CardLabel>Personality Radar</CardLabel>
-      <h2 className="mt-3 font-display text-[2.6rem] md:text-6xl font-bold leading-[0.95] tracking-tight">
-        The shape of <span className="card-pop">you</span>
-      </h2>
-
-      <div className="flex flex-1 items-center justify-center py-2">
-        <div className="relative size-[19rem]">
-          <svg viewBox="0 0 288 288" className="size-full">
-            <g transform="translate(144,144)">
-              {[0.2, 0.4, 0.6, 0.8, 1].map((r) => (
+      <div className="flex h-full flex-col">
+        <SectionLabel>Personality Radar</SectionLabel>
+        <Headline>The shape of <Highlight>you</Highlight></Headline>
+        <div className="flex-1 flex items-center justify-center py-4">
+          <div className="relative size-[19rem]">
+            <svg viewBox="0 0 304 304" className="size-full">
+              <g transform="translate(152,152)">
+                {[0.2, 0.4, 0.6, 0.8, 1].map((r) => (
+                  <polygon key={r} points={dims.map((_, j) => {
+                    const a = j * 2 * Math.PI / dims.length - Math.PI / 2;
+                    return `${116 * r * Math.cos(a)},${116 * r * Math.sin(a)}`;
+                  }).join(" ")} fill="none" stroke="white" strokeOpacity={0.08} strokeWidth={1} />
+                ))}
+                {dims.map((d, j) => {
+                  const a = j * 2 * Math.PI / dims.length - Math.PI / 2;
+                  return <line key={d.key} x1="0" y1="0" x2={116 * Math.cos(a)} y2={116 * Math.sin(a)} stroke="white" strokeOpacity={0.08} strokeWidth={1} />;
+                })}
                 <polygon
-                  key={r}
-                  points={dims.map((_, j) => {
-                    const angle = (j * 2 * Math.PI) / dims.length - Math.PI / 2;
-                    return `${108 * r * Math.cos(angle)},${108 * r * Math.sin(angle)}`;
+                  points={dims.map((d, j) => {
+                    const a = j * 2 * Math.PI / dims.length - Math.PI / 2;
+                    const r = 116 * (scores[d.key] || 0) / 100;
+                    return `${r * Math.cos(a)},${r * Math.sin(a)}`;
                   }).join(" ")}
-                  fill="none"
-                  stroke="white"
-                  strokeOpacity={0.1}
-                  strokeWidth={1}
+                  fill="rgba(255,255,255,0.12)" stroke="white" strokeWidth={2} strokeLinejoin="round"
                 />
-              ))}
-              {dims.map((d, j) => {
-                const angle = (j * 2 * Math.PI) / dims.length - Math.PI / 2;
-                return (
-                  <line
-                    key={d.key}
-                    x1="0"
-                    y1="0"
-                    x2={108 * Math.cos(angle)}
-                    y2={108 * Math.sin(angle)}
-                    stroke="white"
-                    strokeOpacity={0.1}
-                    strokeWidth={1}
-                  />
-                );
-              })}
-              <polygon
-                points={dims.map((d, j) => {
-                  const angle = (j * 2 * Math.PI) / dims.length - Math.PI / 2;
-                  const radius = 108 * ((scores[d.key] || 0) / 100);
-                  return `${radius * Math.cos(angle)},${radius * Math.sin(angle)}`;
-                }).join(" ")}
-                fill="rgba(255,255,255,0.16)"
-                stroke="white"
-                strokeWidth={2}
-                strokeLinejoin="round"
-              />
-              {dims.map((d, j) => {
-                const angle = (j * 2 * Math.PI) / dims.length - Math.PI / 2;
-                const cos = Math.cos(angle);
-                const x = 132 * cos;
-                const y = 132 * Math.sin(angle);
-                const anchor = Math.abs(cos) < 0.2 ? "middle" : cos > 0 ? "end" : "start";
-                return (
-                  <text
-                    key={d.key}
-                    x={x}
-                    y={y}
-                    textAnchor={anchor}
-                    dominantBaseline="middle"
-                    className="fill-white/60"
-                    style={{ fontFamily: "Geist Mono, monospace", fontSize: 8, letterSpacing: 0.8 }}
-                  >
-                    {d.label}
-                  </text>
-                );
-              })}
-            </g>
-          </svg>
+                {dims.map((d, j) => {
+                  const a = j * 2 * Math.PI / dims.length - Math.PI / 2;
+                  const cos = Math.cos(a);
+                  const x = 128 * cos;
+                  const y = 128 * Math.sin(a);
+                  const anchor = Math.abs(cos) < 0.15 ? "middle" : cos > 0 ? "end" : "start";
+                  return <text key={d.key} x={x} y={y} textAnchor={anchor} dominantBaseline="middle" style={{ fontFamily: "Geist Mono, monospace", fontSize: 9, letterSpacing: 0.5 }} className="fill-white/55">{d.label}</text>;
+                })}
+              </g>
+            </svg>
+          </div>
         </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-2 border-t border-white/15 pt-4">
-        <div className="rounded-lg bg-black/25 p-4">
-          <div className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/45">Strongest</div>
-          <div className="mt-1 font-display text-xl font-bold leading-none">{strongest.label}</div>
-          <div className="mt-1.5 text-xs text-white/55">{scores[strongest.key]}/100</div>
-        </div>
-        <div className="rounded-lg bg-black/25 p-4">
-          <div className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/45">Room to grow</div>
-          <div className="mt-1 font-display text-xl font-bold leading-none">{weakest.label}</div>
-          <div className="mt-1.5 text-xs text-white/55">{scores[weakest.key]}/100</div>
+        <div className="grid grid-cols-2 gap-2 border-t border-white/8 pt-4">
+          <div className="rounded-lg border border-white/10 bg-white/5 p-3 text-center">
+            <SectionLabel>Strongest</SectionLabel>
+            <div className="font-display text-xl font-bold">{strongest.label}</div>
+            <div className="text-xs text-white/40">{scores[strongest.key]}/100</div>
+          </div>
+          <div className="rounded-lg border border-white/10 bg-white/5 p-3 text-center">
+            <SectionLabel>Room to Grow</SectionLabel>
+            <div className="font-display text-xl font-bold">{weakest.label}</div>
+            <div className="text-xs text-white/40">{scores[weakest.key]}/100</div>
+          </div>
         </div>
       </div>
     </CardShell>
   );
 }
+
+// ============================================
+// SHARE CARD
+// ============================================
+
+function ShareCardView({ username, aiUsed, analysis, code }: { username: string; aiUsed: string; analysis: Analysis; code?: string | null }) {
+  const a = analysis;
+  return (
+    <CardShell theme="share">
+      <div className="flex h-full flex-col items-center text-center">
+        <SectionLabel>{WRAPPED_FEATURE_NAME} 2026</SectionLabel>
+        <Headline className="mt-2">{username}</Headline>
+        <p className="mt-2 text-white/65">{aiUsed}</p>
+
+        {code && (
+          <div className="mt-4 inline-flex items-center gap-3 rounded-md border border-white/15 bg-white/5 px-5 py-2.5">
+            <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-white/40">CODE</span>
+            <span className="font-display text-xl font-bold tracking-[0.15em]">{code}</span>
+          </div>
+        )}
+
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          {[
+            ["AI Personality", a.personality.personalityType],
+            ["Top Strength", a.strengths[0] ?? "—"],
+            ["Top Interest", a.interests.topTopics[0] ?? "—"],
+            ["Best Badge", a.achievements[0] ?? "—"],
+          ].map(([label, value]) => (
+            <div key={label} className="rounded-lg border border-white/10 bg-white/5 p-3">
+              <div className="font-mono text-[9px] uppercase tracking-[0.15em] text-white/35">{label}</div>
+              <div className="mt-1 font-semibold text-sm leading-snug">{value}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-4 inline-flex items-center gap-3 rounded-md border border-white/10 bg-white/5 px-5 py-3">
+          <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-white/40">Overall</span>
+          <span className="font-display text-3xl font-bold">{a.scores.overall}</span>
+          <span className="font-mono text-[9px] text-white/35">/100</span>
+        </div>
+
+        <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.2em] text-white/40">
+          Generated by {APP_NAME}
+        </p>
+        <p className="mt-1.5 font-mono text-[9px] tracking-normal text-white/35">
+          Built by Alite · <a href="https://wa.me/2349154681851" target="_blank" rel="noopener noreferrer" className="underline decoration-white/30 underline-offset-2 hover:text-white">Say hi on WhatsApp</a>
+        </p>
+      </div>
+    </CardShell>
+  );
+}
+
+export { CARD_ORDER, STORY_DURATION_MS, CardShell, CardLabel, Tile, TileLabel, LevelDots, PALETTE, extractSpotifyTrackId, WelcomeCard, PersonalityCard, ThinkingCard, ScoresCard, CommunicationCard, InterestsCard, StrengthsCard, FunFactsCard, AchievementsCard, CareerCard, PredictionsCard, TopWordsCard, PetPeevesCard, QuestionPatternsCard, MusicCard, PhoneHabitsCard, PersonalityRadarCard, ShareCardView };
+export type { ThemeKey };

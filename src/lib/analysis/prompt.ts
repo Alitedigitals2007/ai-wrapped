@@ -132,6 +132,15 @@ Your job: extract structured data from that text. Respond with ONLY a valid JSON
     "bookRecommendation": "one book title",
     "projectRecommendation": "one project idea",
     "learningRecommendation": "one learning path"
+  },
+  "summary": {
+    "messagesSent": "number of messages user sent",
+    "messagesReceived": "number of responses received from AI",
+    "ideasExplored": "number of distinct ideas/topics explored",
+    "topFeatures": ["top 3 AI features used, e.g. Chat, Code, Analysis"],
+    "topTopics": ["top 3 conversation topics"],
+    "mostActiveTime": "time of day most active, e.g. Evening",
+    "averageResponseLength": "average AI response length in words"
   }
 }
 
@@ -140,7 +149,11 @@ Rules:
 - Scores must be integers between 0 and 100.
 - Keep every string short and specific (strengths/improvements: 2-4 words each).
 - The "achievements" field is an array of 4 to 8 badges chosen from the allowed list.
-- Output ONLY the JSON object.`;
+- Output ONLY the JSON object as plain text - no markdown, no code fences, no images, no formatting.
+- For summary: estimate counts from conversation patterns; if unsure, use reasonable estimates based on text volume.
+- summary.topFeatures: pick from [Chat, Code, Analysis, Search, Writing, Brainstorming, Translation, Summarization, Creative, Planning]
+- summary.topTopics: extract from actual conversation topics.
+- summary.mostActiveTime: Morning | Afternoon | Evening | Late Night.`;
 
 export function buildAnalysisUserPrompt(input: {
   username: string;

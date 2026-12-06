@@ -85,6 +85,16 @@ export interface Prediction {
   learningRecommendation: string;
 }
 
+export interface Summary {
+  messagesSent: number;
+  messagesReceived: number;
+  ideasExplored: number;
+  topFeatures: string[];
+  topTopics: string[];
+  mostActiveTime: string;
+  averageResponseLength: number;
+}
+
 export interface Analysis {
   profile: Profile;
   personality: Personality;
@@ -98,6 +108,7 @@ export interface Analysis {
   fun: Fun;
   achievements: string[];
   prediction: Prediction;
+  summary: Summary;
 }
 
 export interface WrappedSummary {
@@ -192,6 +203,15 @@ export const DEFAULT_ANALYSIS: Analysis = {
     projectRecommendation: "A personal AI-powered project",
     learningRecommendation: "Deep dive into agentic workflows",
   },
+  summary: {
+    messagesSent: 0,
+    messagesReceived: 0,
+    ideasExplored: 0,
+    topFeatures: ["Chat", "Code", "Analysis"],
+    topTopics: ["AI", "Technology"],
+    mostActiveTime: "Evening",
+    averageResponseLength: 0,
+  },
 };
 
 export function mergeAnalysis(raw: Partial<Analysis>): Analysis {
@@ -243,6 +263,7 @@ export function mergeAnalysis(raw: Partial<Analysis>): Analysis {
       ? raw.achievements.filter(Boolean).slice(0, 12)
       : d.achievements,
     prediction: { ...d.prediction, ...(raw.prediction ?? {}) },
+    summary: { ...d.summary, ...(raw.summary ?? {}) },
   };
 }
 

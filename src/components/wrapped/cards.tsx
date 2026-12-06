@@ -56,7 +56,7 @@ const CARD_ORDER: { key: string; theme: ThemeKey; title: string; caption: string
   { key: "tw", theme: "communication", title: "Top 20 Words",    caption: "Your vocabulary" },
   { key: "pp", theme: "fun",           title: "Pet Peeves",      caption: "Things that make you grumpy" },
   { key: "qp", theme: "interests",     title: "Question DNA",    caption: "Your prompt patterns" },
-  { key: "mu", theme: "fun",           title: "Your Soundtrack", caption: "The playlist of your life" },
+  { key: "sm", theme: "share",         title: "Summary",         caption: "Your activity at a glance" },
   { key: "ph", theme: "scores",        title: "Phone Habits",    caption: "How you use AI daily" },
   { key: "rd", theme: "thinking",      title: "Personality Radar", caption: "Your dimensions visualized" },
 ];
@@ -141,13 +141,14 @@ function StatRow({ label, value, sub }: { label: string; value: string | number;
   );
 }
 
-function Chip({ children, variant = "default" }: { children: React.ReactNode; variant?: "default" | "strong" }) {
+function Chip({ children, variant = "default", className }: { children: React.ReactNode; variant?: "default" | "strong"; className?: string }) {
   return (
     <span className={cn(
       "inline-flex items-center rounded-md px-2.5 py-1 font-medium text-sm",
       variant === "strong"
         ? "bg-white text-black"
-        : "bg-white/10 border border-white/15 text-white/80"
+        : "bg-white/10 border border-white/15 text-white/80",
+      className
     )}>
       {children}
     </span>
@@ -1096,5 +1097,69 @@ function ShareCardView({ username, aiUsed, analysis, code }: { username: string;
   );
 }
 
-export { CARD_ORDER, STORY_DURATION_MS, CardShell, CardLabel, Tile, TileLabel, LevelDots, PALETTE, extractSpotifyTrackId, WelcomeCard, PersonalityCard, ThinkingCard, ScoresCard, CommunicationCard, InterestsCard, StrengthsCard, FunFactsCard, AchievementsCard, CareerCard, PredictionsCard, TopWordsCard, PetPeevesCard, QuestionPatternsCard, MusicCard, PhoneHabitsCard, PersonalityRadarCard };
+// ============================================
+// SUMMARY CARD - Activity overview
+// ============================================
+
+function SummaryCardView({ analysis }: { analysis: Analysis }) {
+  const s = analysis.summary;
+  return (
+    <CardShell theme="share">
+      <div className="flex h-full flex-col items-center text-center">
+        <SectionLabel>Summary</SectionLabel>
+        <Headline className="mt-2">Your Activity</Headline>
+        <p className="mt-2 text-white/65">Key metrics at a glance</p>
+
+        <div className="mt-6 grid grid-cols-2 gap-3">
+          <div className="rounded-lg border border-white/10 bg-white/5 p-4 text-center">
+            <div className="font-display text-3xl font-bold">{s.messagesSent}</div>
+            <div className="font-mono text-[9px] uppercase tracking-[0.15em] text-white/35 mt-1">Sent</div>
+          </div>
+          <div className="rounded-lg border border-white/10 bg-white/5 p-4 text-center">
+            <div className="font-display text-3xl font-bold">{s.messagesReceived}</div>
+            <div className="font-mono text-[9px] uppercase tracking-[0.15em] text-white/35 mt-1">Received</div>
+          </div>
+          <div className="rounded-lg border border-white/10 bg-white/5 p-4 text-center">
+            <div className="font-display text-3xl font-bold">{s.ideasExplored}</div>
+            <div className="font-mono text-[9px] uppercase tracking-[0.15em] text-white/35 mt-1">Ideas</div>
+          </div>
+          <div className="rounded-lg border border-white/10 bg-white/5 p-4 text-center">
+            <div className="font-display text-3xl font-bold">{s.averageResponseLength}</div>
+            <div className="font-mono text-[9px] uppercase tracking-[0.15em] text-white/35 mt-1">Avg Len</div>
+          </div>
+        </div>
+
+        <div className="mt-6 grid grid-cols-2 gap-3">
+          <div className="rounded-lg border border-white/10 bg-white/5 p-3">
+            <SectionLabel>Top Features</SectionLabel>
+            <div className="mt-1 flex flex-wrap gap-1 justify-center">
+              {s.topFeatures.slice(0, 5).map((f, i) => (
+                <Chip key={i} variant="default" className="text-xs">{f}</Chip>
+              ))}
+            </div>
+          </div>
+          <div className="rounded-lg border border-white/10 bg-white/5 p-3">
+            <SectionLabel>Most Active</SectionLabel>
+            <div className="mt-1 font-display text-lg font-bold">{s.mostActiveTime}</div>
+          </div>
+        </div>
+
+        <div className="mt-6 border-t border-white/8 pt-4">
+          <SectionLabel>Top Topics</SectionLabel>
+          <div className="mt-2 flex flex-wrap gap-1.5 justify-center">
+            {s.topTopics.slice(0, 8).map((t, i) => (
+              <Chip key={i} variant="default" className="text-xs">{t}</Chip>
+            ))}
+          </div>
+        </div>
+
+        <p className="mt-6 font-mono text-[9px] uppercase tracking-[0.2em] text-white/40">
+          Generated by {APP_NAME}
+        </p>
+      </div>
+    </CardShell>
+  );
+}
+
+export { CARD_ORDER, STORY_DURATION_MS, CardShell, CardLabel, Tile, TileLabel, LevelDots, PALETTE, extractSpotifyTrackId, WelcomeCard, PersonalityCard, ThinkingCard, ScoresCard, CommunicationCard, InterestsCard, StrengthsCard, FunFactsCard, AchievementsCard, CareerCard, PredictionsCard, TopWordsCard, PetPeevesCard, QuestionPatternsCard, MusicCard, PhoneHabitsCard, PersonalityRadarCard, SummaryCardView };
 export type { ThemeKey };

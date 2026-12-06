@@ -80,7 +80,7 @@ const PROVIDER_CONFIG: Record<string, { testUrl: string; testMethod: "GET" | "PO
       "content-type": "application/json",
     }),
     testBody: () => ({
-      model: "claude-3-haiku-20240307",
+      model: "claude-haiku-4-5",
       max_tokens: 5,
       messages: [{ role: "user", content: "test" }],
     }),

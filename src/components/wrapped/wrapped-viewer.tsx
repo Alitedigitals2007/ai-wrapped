@@ -147,6 +147,7 @@ function BackgroundMusicPlayer({ spotifyTracks, started, onTrackChange }: {
   const currentIndexRef = useRef(0);
   const isPlayingRef = useRef(false);
   const messageListenerRef = useRef<((event: MessageEvent) => void) | null>(null);
+  const trackDurationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Build flat playlist from admin tracks
   useEffect(() => {
@@ -185,9 +186,17 @@ function BackgroundMusicPlayer({ spotifyTracks, started, onTrackChange }: {
     const track = playlist[index];
     if (!track) return;
     
+    console.log('[BackgroundMusic] Loading track:', track.title, 'by', track.artist);
     iframeRef.current.src = `https://open.spotify.com/embed/track/${track.trackId}?utm_source=generator&theme=0&autoplay=1`;
     onTrackChange?.({ title: track.title, artist: track.artist });
     isPlayingRef.current = true;
+    
+    // Fallback: advance track after estimated duration if Spotify message doesn't fire
+    if (trackDurationTimeoutRef.current) clearTimeout(trackDurationTimeoutRef.current);
+    trackDurationTimeoutRef.current = setTimeout(() => {
+      console.log('[BackgroundMusic] Fallback timeout - advancing to next track');
+      playNext();
+    }, 180000); // 3 minutes max per track
   };
 
   const playNext = () => {
@@ -203,7 +212,9 @@ function BackgroundMusicPlayer({ spotifyTracks, started, onTrackChange }: {
       if (event.origin !== "https://open.spotify.com") return;
       try {
         const data = typeof event.data === "string" ? JSON.parse(event.data) : event.data;
-        if (data && data.type === "playback_ended") {
+        console.log('[BackgroundMusic] Spotify message:', data);
+        if (data && (data.type === "playback_ended" || data.type === "track_end" || data.event === "track_end")) {
+          console.log('[BackgroundMusic] Track ended via Spotify message');
           playNext();
         }
       } catch {}
@@ -220,6 +231,7 @@ function BackgroundMusicPlayer({ spotifyTracks, started, onTrackChange }: {
   // Start playing when wrapped begins
   useEffect(() => {
     if (started && !isPlayingRef.current && playlistRef.current.length > 0) {
+      console.log('[BackgroundMusic] Started = true, loading first track');
       loadTrack(0);
     } else if (!started && isPlayingRef.current) {
       // Pause when not started
@@ -227,6 +239,7 @@ function BackgroundMusicPlayer({ spotifyTracks, started, onTrackChange }: {
         iframeRef.current.src = "about:blank";
       }
       isPlayingRef.current = false;
+      if (trackDurationTimeoutRef.current) clearTimeout(trackDurationTimeoutRef.current);
     }
   }, [started]);
 
@@ -239,11 +252,11 @@ function BackgroundMusicPlayer({ spotifyTracks, started, onTrackChange }: {
       <iframe
         ref={iframeRef}
         src="about:blank"
-        width="1"
-        height="1"
+        width="320"
+        height="80"
         frameBorder="0"
         allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-        className="opacity-0"
+        className="opacity-0 pointer-events-none"
         title="Background music player"
       />
     </div>

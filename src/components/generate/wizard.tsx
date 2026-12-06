@@ -103,7 +103,7 @@ function NameStep() {
           }}
           onKeyDown={(e) => e.key === "Enter" && next()}
           autoFocus
-          className="mt-2 h-14 rounded-2xl border-white/15 bg-white/10 text-lg text-white placeholder:text-white/30 focus-visible:border-emerald-400/60 focus-visible:ring-emerald-400/20"
+          className="mt-2 h-14 rounded-2xl border-white/15 bg-white/10 text-lg text-white placeholder:text-white/30 focus-visible:border-fuchsia-400/60 focus-visible:ring-fuchsia-400/20"
         />
         <div className="mt-2 flex min-h-4 justify-between text-xs">
           <span className="text-rose-300">{error ?? ""}</span>
@@ -111,7 +111,7 @@ function NameStep() {
         </div>
         <Button
           onClick={next}
-          className="mt-4 h-14 w-full rounded-2xl bg-gradient-to-r from-teal-500 to-emerald-500 text-base font-bold text-white shadow-lg shadow-emerald-500/20 transition-transform hover:scale-[1.01] hover:from-teal-400 hover:to-emerald-400"
+          className="mt-4 h-14 w-full rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 text-base font-bold text-white shadow-lg shadow-fuchsia-500/25 transition-transform hover:scale-[1.01] hover:from-violet-400 hover:to-fuchsia-400"
         >
           Start my Wrapped <ArrowRight className="ml-2 size-5" />
         </Button>
@@ -147,12 +147,12 @@ function AiStep() {
               className={cn(
                 "relative rounded-2xl border p-4 text-left transition-all",
                 selected
-                  ? "border-emerald-400/70 bg-emerald-400/15 ring-2 ring-emerald-400/30"
+                  ? "border-fuchsia-400/70 bg-fuchsia-400/15 ring-2 ring-fuchsia-400/30"
                   : "border-white/10 bg-white/[0.04] hover:border-white/25 hover:bg-white/[0.07]"
               )}
             >
               {selected && (
-                <span className="absolute right-3 top-3 grid size-5 place-items-center rounded-full bg-emerald-400 text-black">
+                <span className="absolute right-3 top-3 grid size-5 place-items-center rounded-full bg-fuchsia-400 text-black">
                   <Check className="size-3.5" />
                 </span>
               )}
@@ -175,7 +175,7 @@ function AiStep() {
         <Button
           disabled={!aiUsed}
           onClick={() => setStep(2)}
-          className="h-13 flex-1 rounded-2xl bg-gradient-to-r from-teal-500 to-emerald-500 text-base font-bold text-white hover:from-teal-400 hover:to-emerald-400 disabled:opacity-40"
+          className="h-13 flex-1 rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 text-base font-bold text-white hover:from-violet-400 hover:to-fuchsia-400 disabled:opacity-40"
         >
           Continue <ArrowRight className="ml-2 size-5" />
         </Button>
@@ -223,7 +223,7 @@ function PromptStep() {
             className="rounded-full bg-white px-3.5 text-xs font-bold text-black hover:bg-white/90"
           >
             {copied ? (
-              <Check className="mr-1.5 size-3.5 text-emerald-600" />
+              <Check className="mr-1.5 size-3.5 text-fuchsia-600" />
             ) : (
               <Copy className="mr-1.5 size-3.5" />
             )}
@@ -249,13 +249,13 @@ function PromptStep() {
 
       <div className="mt-6 grid gap-2 text-xs text-white/50 sm:grid-cols-3">
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
-          <span className="mr-2 font-bold text-emerald-300">1</span> Copy the prompt
+          <span className="mr-2 font-bold text-fuchsia-300">1</span> Copy the prompt
         </div>
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
-          <span className="mr-2 font-bold text-emerald-300">2</span> Send it to {aiUsed}
+          <span className="mr-2 font-bold text-fuchsia-300">2</span> Send it to {aiUsed}
         </div>
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
-          <span className="mr-2 font-bold text-emerald-300">3</span> Copy its full reply
+          <span className="mr-2 font-bold text-fuchsia-300">3</span> Copy its full reply
         </div>
       </div>
 
@@ -269,7 +269,7 @@ function PromptStep() {
         </Button>
         <Button
           onClick={() => setStep(3)}
-          className="h-13 flex-1 rounded-2xl bg-gradient-to-r from-teal-500 to-emerald-500 text-base font-bold text-white hover:from-teal-400 hover:to-emerald-400"
+          className="h-13 flex-1 rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 text-base font-bold text-white hover:from-violet-400 hover:to-fuchsia-400"
         >
           I have the answer <ArrowRight className="ml-2 size-5" />
         </Button>
@@ -324,10 +324,10 @@ function ResponseStep({ onGenerate }: { onGenerate: () => void }) {
           placeholder="Paste the AI's full response here..."
           rows={10}
           maxLength={40000}
-          className="min-h-56 resize-y rounded-2xl border-white/15 bg-black/25 text-sm leading-relaxed text-white placeholder:text-white/30 focus-visible:border-emerald-400/60 focus-visible:ring-emerald-400/20"
+          className="min-h-56 resize-y rounded-2xl border-white/15 bg-black/25 text-sm leading-relaxed text-white placeholder:text-white/30 focus-visible:border-fuchsia-400/60 focus-visible:ring-fuchsia-400/20"
         />
         <div className="mt-2 flex justify-between text-xs">
-          <span className={count >= MIN ? "text-emerald-300" : "text-white/40"}>
+          <span className={count >= MIN ? "text-fuchsia-300" : "text-white/40"}>
             {count < MIN
               ? `Add at least ${MIN - count} more characters`
               : "Looks good. Ready to build your Wrapped."}
@@ -348,7 +348,7 @@ function ResponseStep({ onGenerate }: { onGenerate: () => void }) {
         <Button
           disabled={count < MIN || generating}
           onClick={onGenerate}
-          className="h-14 flex-1 rounded-2xl bg-gradient-to-r from-teal-500 via-emerald-500 to-cyan-400 text-base font-bold text-white shadow-lg shadow-emerald-500/20 transition-transform hover:scale-[1.01] hover:from-teal-400 hover:via-emerald-400 hover:to-cyan-300 disabled:opacity-40"
+          className="h-14 flex-1 rounded-2xl bg-gradient-to-r from-violet-500 via-fuchsia-500 to-orange-400 text-base font-bold text-white shadow-lg shadow-fuchsia-500/25 transition-transform hover:scale-[1.01] hover:from-violet-400 hover:via-fuchsia-400 hover:to-orange-300 disabled:opacity-40"
         >
           <Sparkles className="mr-2 size-5" /> Build my {WRAPPED_FEATURE_NAME}
         </Button>
@@ -379,7 +379,7 @@ function GeneratingPanel({ onCancel }: { onCancel: () => void }) {
         <motion.div
           animate={{ rotate: -360 }}
           transition={{ duration: 2.4, repeat: Infinity, ease: "linear" }}
-          className="absolute inset-3 rounded-full border-2 border-transparent border-t-emerald-400 border-r-teal-400"
+          className="absolute inset-3 rounded-full border-2 border-transparent border-t-fuchsia-400 border-r-violet-400"
         />
         <motion.div
           animate={{ scale: [1, 1.12, 1], opacity: [0.7, 1, 0.7] }}
@@ -409,7 +409,7 @@ function GeneratingPanel({ onCancel }: { onCancel: () => void }) {
         <motion.div
           animate={{ x: ["-100%", "100%"] }}
           transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
-          className="h-full w-1/2 rounded-full bg-gradient-to-r from-teal-400 to-emerald-400"
+          className="h-full w-1/2 rounded-full bg-gradient-to-r from-violet-400 to-fuchsia-400"
         />
       </div>
 
@@ -476,9 +476,11 @@ export default function GenerateClient() {
   return (
     <main className="relative min-h-dvh overflow-hidden bg-[#07080c] text-white">
       <div className="pointer-events-none fixed inset-0">
-        <div className="absolute -left-40 -top-40 size-[34rem] rounded-full bg-teal-500/20 blur-[140px]" />
-        <div className="absolute -bottom-52 -right-32 size-[32rem] rounded-full bg-emerald-500/15 blur-[150px]" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,rgba(7,8,12,0.6)_100%)]" />
+        <div className="absolute -left-40 -top-40 size-[34rem] rounded-full bg-violet-500/30 blur-[140px]" />
+        <div className="absolute -bottom-52 -right-32 size-[32rem] rounded-full bg-fuchsia-500/25 blur-[150px]" />
+        <div className="absolute -bottom-24 left-1/4 size-[26rem] rounded-full bg-orange-500/15 blur-[140px]" />
+        <div className="absolute -top-20 right-1/4 size-[22rem] rounded-full bg-teal-500/10 blur-[130px]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,rgba(7,8,12,0.4)_100%)]" />
       </div>
 
       <header className="fixed inset-x-0 top-0 z-30 border-b border-white/5 bg-[#07080c]/75 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl">
@@ -497,7 +499,10 @@ export default function GenerateClient() {
                 href="/"
                 className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/80 ring-1 ring-white/10 transition-colors hover:bg-white/10"
               >
-                🪄 {APP_NAME}
+                <span className="grid size-5 place-items-center rounded-full bg-gradient-to-br from-violet-400 via-fuchsia-400 to-orange-300 text-[10px] font-black text-black">
+                  ✦
+                </span>
+                {APP_NAME}
               </Link>
             )}
             <span className="text-[10px] font-semibold uppercase tracking-[0.3em] text-white/40">
@@ -518,7 +523,7 @@ export default function GenerateClient() {
                 className={cn(
                   "h-1 flex-1 rounded-full transition-colors duration-500",
                   i < activeSegment
-                    ? "bg-emerald-400"
+                    ? "bg-gradient-to-r from-violet-400 via-fuchsia-400 to-orange-300"
                     : i === activeSegment
                       ? "bg-white"
                       : "bg-white/15"

@@ -25,7 +25,7 @@ export function Navbar() {
       <div className="mx-auto mt-4 max-w-6xl">
         <div className="flex items-center justify-between gap-3 rounded-full border border-white/10 bg-black/40 px-4 py-2.5 shadow-2xl shadow-black/30 backdrop-blur-2xl md:px-5">
           <Link href="/" className="group flex shrink-0 items-center gap-2.5">
-            <span className="relative grid size-9 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-teal-400 via-emerald-400 to-cyan-400 text-sm font-black text-black">
+            <span className="relative grid size-9 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-violet-400 via-fuchsia-400 to-orange-300 text-sm font-black text-black">
               <span className="relative z-10">✦</span>
               <span className="absolute inset-0 bg-white/30 opacity-0 transition-opacity group-hover:opacity-100" />
             </span>
@@ -85,7 +85,7 @@ export function Navbar() {
               <Link
                 href="/personality"
                 onClick={() => setOpen(false)}
-                className="mt-2 block rounded-2xl bg-gradient-to-r from-teal-400 to-emerald-400 px-4 py-3 text-center text-sm font-bold text-black"
+                className="mt-2 block rounded-2xl bg-gradient-to-r from-violet-400 to-fuchsia-400 px-4 py-3 text-center text-sm font-bold text-black"
               >
                 Start free ✦
               </Link>
@@ -100,9 +100,10 @@ export function Navbar() {
 export function BackgroundFX() {
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-      <div className="absolute -left-40 -top-40 size-[36rem] rounded-full bg-teal-500/20 blur-[150px] animate-float-slow" />
-      <div className="absolute -right-40 top-1/4 size-[32rem] rounded-full bg-fuchsia-500/15 blur-[150px] animate-float-slower" />
-      <div className="absolute bottom-0 left-1/3 size-[30rem] rounded-full bg-cyan-500/15 blur-[150px] animate-float-slow" />
+      <div className="absolute -left-40 -top-40 size-[36rem] rounded-full bg-violet-500/25 blur-[150px] animate-float-slow" />
+      <div className="absolute -right-40 top-1/4 size-[32rem] rounded-full bg-fuchsia-500/20 blur-[150px] animate-float-slower" />
+      <div className="absolute bottom-0 left-1/3 size-[30rem] rounded-full bg-orange-500/15 blur-[150px] animate-float-slow" />
+      <div className="absolute bottom-1/4 -left-24 size-[26rem] rounded-full bg-teal-500/10 blur-[150px] animate-float-slower" />
       <div className="absolute inset-0 bg-grid opacity-50" />
     </div>
   );

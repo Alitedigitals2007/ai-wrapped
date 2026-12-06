@@ -27,11 +27,11 @@ export function CompareSection() {
     <section className="relative px-4 py-24">
       <Reveal className="mx-auto max-w-5xl">
         <div className="relative overflow-hidden rounded-[2.5rem] border border-white/10 bg-white/[0.035] px-6 py-14 text-center backdrop-blur-2xl md:px-14 md:py-20">
-          <div aria-hidden className="absolute left-1/4 top-0 size-80 -translate-y-1/2 rounded-full bg-teal-400/25 blur-[110px]" />
+          <div aria-hidden className="absolute left-1/4 top-0 size-80 -translate-y-1/2 rounded-full bg-violet-400/25 blur-[110px]" />
           <div aria-hidden className="absolute bottom-0 right-1/4 size-80 translate-y-1/2 rounded-full bg-rose-400/20 blur-[110px]" />
 
           <span className="relative inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-4 py-1.5 text-xs font-semibold text-white/60">
-            <Swords className="size-3.5 text-teal-300" />
+            <Swords className="size-3.5 text-fuchsia-300" />
             Head-to-head
           </span>
           <h2 className="relative mt-5 font-display text-3xl font-bold tracking-tight md:text-5xl">

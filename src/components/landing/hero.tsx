@@ -139,8 +139,8 @@ export function Hero() {
             <StaggerItem>
               <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-4 py-1.5 text-xs font-semibold text-white/65 backdrop-blur-xl">
                 <span className="relative flex size-2">
-                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex size-2 rounded-full bg-emerald-400" />
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-fuchsia-400 opacity-75" />
+                  <span className="relative inline-flex size-2 rounded-full bg-fuchsia-400" />
                 </span>
                 Your 2026 personality era
               </span>
@@ -181,7 +181,7 @@ export function Hero() {
               >
                 <Link
                   href="/personality"
-                  className="group inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-teal-400 via-emerald-400 to-cyan-400 px-8 py-4 text-base font-bold text-black shadow-2xl shadow-emerald-500/25 transition-transform hover:scale-[1.02] active:scale-98"
+                  className="group inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-violet-500 via-fuchsia-500 to-orange-400 px-8 py-4 text-base font-bold text-white shadow-2xl shadow-fuchsia-500/30 transition-transform hover:scale-[1.02] active:scale-98"
                 >
                   Take the test
                   <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
@@ -363,7 +363,7 @@ export function Choose() {
                     </p>
                     <span className="relative mt-auto inline-flex items-center gap-2 pt-6 text-sm font-bold text-white/85 transition-all group-hover:gap-3 group-hover:text-white">
                       {o.cta}
-                      <ArrowRight className="size-4 text-white/40 transition-transform group-hover:translate-x-0.5 group-hover:text-teal-300" />
+                      <ArrowRight className="size-4 text-white/40 transition-transform group-hover:translate-x-0.5 group-hover:text-fuchsia-300" />
                     </span>
                   </Link>
                 </Reveal>
@@ -406,7 +406,7 @@ export function HowItWorks() {
                     viewport={{ once: true, margin: "-60px" }}
                     transition={{ duration: 0.5, delay: i * 0.08 }}
                   >
-                    <div className="relative z-10 grid size-12 place-items-center rounded-full border border-white/15 bg-[#0b0d14] font-display text-sm font-bold text-teal-300 shadow-lg shadow-black/40">
+                    <div className="relative z-10 grid size-12 place-items-center rounded-full border border-white/15 bg-[#0b0d14] font-display text-sm font-bold text-fuchsia-300 shadow-lg shadow-black/40">
                       {String(i + 1).padStart(2, "0")}
                     </div>
                     <div className="mt-5 flex-1 rounded-3xl border border-white/[0.08] bg-white/[0.03] p-5 transition-colors hover:bg-white/[0.05]">

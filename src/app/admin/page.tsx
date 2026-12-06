@@ -467,8 +467,8 @@ export default function AdminDashboard() {
   return (
     <main className="relative flex-1 min-h-screen px-4 pt-8 pb-16">
       <div className="pointer-events-none fixed inset-0 -z-10">
-        <div className="absolute -top-32 right-0 size-96 rounded-full bg-teal-500/20 blur-[120px] animate-pulse-glow" />
-        <div className="absolute bottom-0 left-0 size-96 rounded-full bg-emerald-500/15 blur-[120px]" />
+        <div className="absolute -top-32 right-0 size-96 rounded-full bg-violet-500/25 blur-[120px] animate-pulse-glow" />
+        <div className="absolute bottom-0 left-0 size-96 rounded-full bg-fuchsia-500/20 blur-[120px]" />
         <div className="absolute inset-0 bg-grid opacity-60" />
       </div>
 
@@ -503,7 +503,7 @@ export default function AdminDashboard() {
             className={cn(
               "rounded-2xl px-4 py-2.5 text-sm font-semibold transition-colors",
               tab === "wraps"
-                ? "bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-lg shadow-emerald-500/20"
+                ? "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-lg shadow-fuchsia-500/25"
                 : "text-white/60 hover:text-white"
             )}
           >
@@ -517,7 +517,7 @@ export default function AdminDashboard() {
             className={cn(
               "rounded-2xl px-4 py-2.5 text-sm font-semibold transition-colors",
               tab === "tests"
-                ? "bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-lg shadow-emerald-500/20"
+                ? "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-lg shadow-fuchsia-500/25"
                 : "text-white/60 hover:text-white"
             )}
           >

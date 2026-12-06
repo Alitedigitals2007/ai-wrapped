@@ -84,8 +84,8 @@ export function CTA() {
   return (
     <section className="relative px-4 py-24">
       <Reveal className="mx-auto max-w-6xl">
-        <div className="relative overflow-hidden rounded-[2.5rem] border border-white/15 bg-gradient-to-br from-teal-500/20 via-emerald-500/10 to-cyan-500/20 px-6 py-16 text-center shadow-2xl shadow-black/40 md:px-12 md:py-24">
-          <div aria-hidden className="absolute -left-24 -top-24 size-96 rounded-full bg-teal-400/30 blur-[120px]" />
+        <div className="relative overflow-hidden rounded-[2.5rem] border border-white/15 bg-gradient-to-br from-violet-500/25 via-fuchsia-500/15 to-orange-500/20 px-6 py-16 text-center shadow-2xl shadow-black/40 md:px-12 md:py-24">
+          <div aria-hidden className="absolute -left-24 -top-24 size-96 rounded-full bg-fuchsia-400/30 blur-[120px]" />
           <div aria-hidden className="absolute -bottom-32 -right-20 size-96 rounded-full bg-fuchsia-400/20 blur-[120px]" />
           <div aria-hidden className="absolute inset-0 bg-dots opacity-20" />
 
@@ -159,7 +159,7 @@ export function FAQ() {
             </p>
             <Link
               href="/personality"
-              className="mt-7 inline-flex items-center gap-2 text-sm font-bold text-teal-300 transition-colors hover:text-teal-200"
+              className="mt-7 inline-flex items-center gap-2 text-sm font-bold text-fuchsia-300 transition-colors hover:text-fuchsia-200"
             >
               Just try it <ArrowRight className="size-4" />
             </Link>
@@ -195,7 +195,7 @@ export function Footer() {
         <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
             <Link href="/" className="flex items-center gap-2.5">
-              <span className="grid size-9 place-items-center rounded-full bg-gradient-to-br from-teal-400 via-emerald-400 to-cyan-400 text-sm font-black text-black">
+              <span className="grid size-9 place-items-center rounded-full bg-gradient-to-br from-violet-400 via-fuchsia-400 to-orange-300 text-sm font-black text-black">
                 ✦
               </span>
               <span className="font-display text-lg font-bold tracking-tight">{APP_NAME}</span>
@@ -268,7 +268,7 @@ export function Footer() {
               href="https://wa.me/2349154681851?text=Well%20done%20on%20AI%20Wrapped%2C%20Alite!"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-emerald-300 transition-colors hover:text-emerald-200"
+              className="inline-flex items-center gap-1 text-fuchsia-300 transition-colors hover:text-fuchsia-200"
               aria-label="Message Alite on WhatsApp"
             >
               <MessageCircle className="size-3.5" />

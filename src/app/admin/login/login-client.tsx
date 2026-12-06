@@ -59,7 +59,7 @@ export default function AdminLogin() {
             className="pointer-events-none absolute -right-16 -top-20 size-48 rounded-full bg-emerald-400/20 blur-3xl"
           />
           <div className="relative">
-            <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-400 text-black shadow-lg shadow-emerald-500/20">
+            <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white shadow-lg shadow-fuchsia-500/25">
               <Lock className="size-6" />
             </div>
             <p className="mt-6 text-center text-[11px] font-semibold uppercase tracking-[0.24em] text-emerald-200/70">
@@ -84,7 +84,7 @@ export default function AdminLogin() {
             <Button
               type="submit"
               disabled={loading || !password}
-              className="mt-5 h-12 w-full bg-gradient-to-r from-emerald-400 to-teal-400 font-bold text-black hover:from-emerald-300 hover:to-teal-300"
+              className="mt-5 h-12 w-full bg-gradient-to-r from-violet-500 to-fuchsia-500 font-bold text-white hover:from-violet-400 hover:to-fuchsia-400"
             >
               {loading ? "Checking..." : "Log in"}
             </Button>

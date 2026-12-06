@@ -7,12 +7,12 @@ import { cn } from "@/lib/utils";
 type Accent = "teal" | "amber" | "sky" | "orange" | "emerald" | "rose";
 
 const ACCENTS: Record<Accent, { one: string; two: string; line: string }> = {
-  teal: { one: "bg-teal-500/25", two: "bg-cyan-500/20", line: "from-teal-400 to-cyan-400" },
+  teal: { one: "bg-violet-500/25", two: "bg-fuchsia-500/20", line: "from-violet-400 to-fuchsia-400" },
   amber: { one: "bg-amber-500/25", two: "bg-rose-500/20", line: "from-amber-400 to-rose-400" },
-  sky: { one: "bg-sky-500/25", two: "bg-blue-500/20", line: "from-sky-400 to-cyan-400" },
-  orange: { one: "bg-orange-500/25", two: "bg-amber-400/20", line: "from-orange-400 to-amber-300" },
+  sky: { one: "bg-sky-500/25", two: "bg-violet-500/20", line: "from-sky-400 to-violet-400" },
+  orange: { one: "bg-orange-500/25", two: "bg-pink-500/20", line: "from-orange-400 to-pink-400" },
   emerald: { one: "bg-emerald-500/25", two: "bg-teal-500/20", line: "from-emerald-400 to-teal-400" },
-  rose: { one: "bg-rose-500/25", two: "bg-fuchsia-500/20", line: "from-rose-400 to-fuchsia-400" },
+  rose: { one: "bg-rose-500/25", two: "bg-orange-500/20", line: "from-rose-400 to-orange-400" },
 };
 
 export function AppScene({
@@ -78,7 +78,7 @@ export function AppTopBar({
         href="/"
         className="font-display text-sm font-bold tracking-tight text-white/70 transition-colors hover:text-white"
       >
-        <span className="mr-1.5 text-teal-300">✦</span>
+        <span className="mr-1.5 text-fuchsia-300">✦</span>
         {APP_NAME}
       </Link>
       <div className="flex min-w-9 items-center justify-end">{right}</div>

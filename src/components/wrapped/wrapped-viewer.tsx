@@ -29,7 +29,7 @@ import {
   CardShell,
   THEME_AMBIENT,
 } from "./cards";
-import { Music, VolumeX, Volume2, ExternalLink, Radio } from "lucide-react";
+import { Music, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -116,49 +116,23 @@ const CARD_THEMES = [
 
 const STORY_DURATION_MS = 9000;
 
-function MusicPlayer({
-  analysis,
-  spotifyTracks,
-  onOpenPlaylist,
-}: {
-  analysis: Analysis;
-  spotifyTracks?: Record<string, string[]>;
-  onOpenPlaylist: () => void;
-}) {
-  const username = analysis.profile.username?.toLowerCase() || "you";
-  const seed = username.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
-  const afrobeats = ["Asake", "Burna Boy", "Rema", "Wizkid", "Davido", "Tems", "Seyi Vibez", "Odumodublvck", "Ayra Starr", "Kizz Daniel", "Mavado", "Fola"];
-  const artist = afrobeats[seed % afrobeats.length];
-  const configuredTrack = spotifyTracks?.[artist]?.[0];
-
+function MusicPlayer({ onOpen }: { onOpen: () => void }) {
   return (
-    <div className="flex items-center gap-2">
-      <button
-        onClick={onOpenPlaylist}
-        className="group inline-flex items-center gap-1.5 rounded-full bg-black/35 px-3 py-1.5 text-[11px] font-semibold text-white/70 backdrop-blur-md transition-colors hover:bg-black/50 hover:text-white"
-        aria-label="Open playlist on Spotify"
-      >
-        <Radio className="size-3.5 text-green-400" />
-        <span className="hidden sm:inline">Playlist</span>
-      </button>
-      <button
-        onClick={() => {
-          const url = configuredTrack || `https://open.spotify.com/search/${encodeURIComponent(artist)}`;
-          window.open(url, "_blank", "noopener,noreferrer");
-        }}
-        className="group inline-flex items-center gap-1.5 rounded-full bg-black/35 px-3 py-1.5 text-[11px] font-semibold text-white/70 backdrop-blur-md transition-colors hover:bg-black/50 hover:text-white"
-        aria-label={`Open ${artist} on Spotify`}
-      >
-        <Music className="size-3.5" />
-        <span className="hidden sm:inline">{artist}</span>
-      </button>
-    </div>
+    <button
+      type="button"
+      onClick={onOpen}
+      className="inline-flex items-center gap-1.5 rounded-full bg-black/35 px-3 py-1.5 text-[11px] font-semibold text-white/80 backdrop-blur-md transition-colors hover:bg-black/55 hover:text-white"
+      aria-label="Open your soundtrack card"
+    >
+      <Music className="size-3.5" />
+      <span className="hidden sm:inline">Soundtrack</span>
+    </button>
   );
 }
 
 function EngineBadge({ engine }: { engine?: string }) {
   return (
-    <p className="mt-3 inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.2em] text-white/60">
+    <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] uppercase tracking-[0.2em] text-white/60">
       {engineEmoji(engine)} Analyzed with {engineLabel(engine)}
     </p>
   );
@@ -180,7 +154,7 @@ function ShareCardView({
     <CardShell theme="share">
       <div className="my-auto text-center">
         <p className="text-xs uppercase tracking-[0.3em] text-white/60">Your 2026 {WRAPPED_FEATURE_NAME}</p>
-        <h2 className="mt-2 font-display text-5xl md:text-6xl font-bold text-gradient-bright">
+        <h2 className="mt-2 font-display text-5xl md:text-6xl font-bold text-white">
           {username}
         </h2>
         <p className="mt-2 text-white/70">
@@ -188,13 +162,13 @@ function ShareCardView({
         </p>
 
         {code && (
-          <div className="mt-5 inline-flex items-center gap-3 rounded-full border border-white/30 bg-white/15 px-5 py-2.5 backdrop-blur-sm">
+          <div className="mt-4 inline-flex items-center gap-3 rounded-md border border-white/25 bg-black/25 px-5 py-2.5">
             <span className="text-white/60">CODE: </span>
             <span className="font-display text-xl font-bold tracking-[0.2em]">{code}</span>
           </div>
         )}
 
-        <div className="mt-6 grid grid-cols-2 gap-3 text-left">
+        <div className="mt-5 grid grid-cols-2 gap-2.5 text-left">
           {[
             ["AI Personality", a.personality.personalityType],
             ["Top Strength", a.strengths[0] ?? "—"],
@@ -203,7 +177,7 @@ function ShareCardView({
           ].map(([label, value]) => (
             <div
               key={label}
-              className="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-sm"
+              className="rounded-lg border border-white/15 bg-black/20 p-4"
             >
               <div className="text-[11px] uppercase tracking-wider text-white/55">{label}</div>
               <div className="mt-1 font-semibold text-sm leading-snug">{value}</div>
@@ -211,24 +185,24 @@ function ShareCardView({
           ))}
         </div>
 
-        <div className="mt-6 inline-flex items-center gap-3 rounded-full border border-white/25 bg-black/30 px-6 py-3 backdrop-blur-sm">
+        <div className="mt-5 inline-flex items-center gap-3 rounded-md border border-white/15 bg-black/25 px-6 py-3">
           <span className="text-xs uppercase tracking-wider text-white/60">Overall</span>
-          <span className="font-display text-3xl font-bold text-gradient-bright">{a.scores.overall}</span>
+          <span className="font-display text-3xl font-bold text-white">{a.scores.overall}</span>
           <span className="text-xs text-white/60">/100</span>
         </div>
 
         <EngineBadge engine={a.profile.engine} />
 
-        <p className="mt-6 text-[11px] uppercase tracking-[0.25em] text-white/60">
+        <p className="mt-4 text-[11px] uppercase tracking-[0.25em] text-white/60">
           Generated by {APP_NAME}
         </p>
-        <p className="mt-2 text-[11px] uppercase tracking-[0.25em] text-white/50">
+        <p className="mt-1.5 text-[11px] uppercase tracking-[0.25em] text-white/50">
           Built by Alite ·{" "}
           <a
             href="https://wa.me/2349154681851?text=Well%20done%20on%20AI%20Wrapped%2C%20Alite!"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-emerald-300/90 hover:text-emerald-200 transition-colors normal-case tracking-normal"
+            className="text-white/85 underline decoration-white/30 underline-offset-4 transition-colors hover:text-white"
           >
             Say hi on WhatsApp 💬
           </a>
@@ -290,6 +264,7 @@ export default function WrappedViewer(props: ViewerProps) {
   const [direction, setDirection] = useState(1);
   const [started, setStarted] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [musicOpen, setMusicOpen] = useState(false);
   const [holding, setHolding] = useState(false);
   const [restartToken, setRestartToken] = useState(0);
   const reducedMotion = useSyncExternalStore(
@@ -349,11 +324,13 @@ export default function WrappedViewer(props: ViewerProps) {
 
   const goNext = useCallback(() => {
     setDirection(1);
+    setMusicOpen(false);
     setIndex((i) => Math.min(i + 1, total - 1));
   }, [total]);
 
   const goPrev = useCallback(() => {
     setDirection(-1);
+    setMusicOpen(false);
     setIndex((i) => Math.max(i - 1, 0));
   }, []);
 
@@ -366,6 +343,7 @@ export default function WrappedViewer(props: ViewerProps) {
         return;
       }
       setDirection(i > index ? 1 : -1);
+      setMusicOpen(false);
       setIndex(i);
     },
     [index]
@@ -382,7 +360,7 @@ export default function WrappedViewer(props: ViewerProps) {
     if (progressRef.current) progressRef.current.style.transform = "scaleX(0)";
   }, [index]);
 
-  const autoAdvancing = started && !paused && !holding && !reducedMotion;
+  const autoAdvancing = started && !paused && !holding && !reducedMotion && !musicOpen;
 
   useEffect(() => {
     if (!autoAdvancing) return;
@@ -562,7 +540,7 @@ export default function WrappedViewer(props: ViewerProps) {
     try {
       for (let i = 0; i < total; i++) {
         setIndex(i);
-        await new Promise((r) => setTimeout(r, 200));
+        await new Promise((r) => setTimeout(r, 520));
         const currentShell = getCardShell();
         if (!currentShell) continue;
         const slug = CARD_TITLES[i]
@@ -570,12 +548,12 @@ export default function WrappedViewer(props: ViewerProps) {
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/^-|-$/g, "");
         const fn = `${username.toLowerCase().replace(/\s+/g, "-")}-${slug}.png`;
-        const dataUrl = await toPng(currentShell, { pixelRatio: 2, cacheBust: true, backgroundColor: "transparent" });
+        const dataUrl = await toPng(currentShell, { pixelRatio: 2, cacheBust: true });
         const link = document.createElement("a");
         link.download = fn;
         link.href = dataUrl;
         link.click();
-        await new Promise((r) => setTimeout(r, 150));
+        await new Promise((r) => setTimeout(r, 120));
       }
       toast.success(`Saved all ${total} cards as PNGs!`);
     } catch {
@@ -594,7 +572,6 @@ export default function WrappedViewer(props: ViewerProps) {
       const dataUrl = await toPng(shell, {
         pixelRatio: 2,
         cacheBust: true,
-        backgroundColor: "transparent",
       });
       const link = document.createElement("a");
       link.download = fileName;
@@ -616,7 +593,6 @@ export default function WrappedViewer(props: ViewerProps) {
       const blob = await toBlob(shell, {
         pixelRatio: 2,
         cacheBust: true,
-        backgroundColor: "transparent",
       });
       if (!blob) throw new Error("no blob");
       const file = new File([blob], fileName, { type: "image/png" });
@@ -698,7 +674,7 @@ export default function WrappedViewer(props: ViewerProps) {
     <TopWordsCard key="tw" analysis={analysis} />,
     <PetPeevesCard key="pp" analysis={analysis} />,
     <QuestionPatternsCard key="qp" analysis={analysis} />,
-    <MusicCard key="mu" analysis={analysis} spotifyTracks={spotifyTracks} />,
+    <MusicCard key="mu" analysis={analysis} spotifyTracks={spotifyTracks} onPlayerOpen={setMusicOpen} />,
     <PhoneHabitsCard key="ph" analysis={analysis} />,
     <PersonalityRadarCard key="rd" analysis={analysis} />,
     <ShareCardView key="share" username={username} aiUsed={aiUsed} analysis={analysis} code={code} />,
@@ -744,14 +720,17 @@ export default function WrappedViewer(props: ViewerProps) {
             <motion.div
               key={index}
               custom={direction}
-              initial={{ opacity: 0, x: direction * 90, scale: 0.985, rotate: direction * 1.5 }}
-              animate={{ opacity: 1, x: 0, scale: 1, rotate: 0 }}
-              exit={{ opacity: 0, x: direction * -90, scale: 0.985, rotate: direction * -1.5 }}
-              transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-              style={{ transformOrigin: "center center" }}
+              initial={{ opacity: 0, x: direction * 46 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: direction * -46 }}
+              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
               className="absolute inset-0"
             >
-              <div ref={setCardRef} className="h-full w-full">
+              <div
+                ref={setCardRef}
+                className="h-full w-full"
+                style={{ "--wrapped-bottom-space": isLast ? "9.5rem" : "6rem" } as React.CSSProperties}
+              >
                 {cards[index]}
               </div>
             </motion.div>
@@ -769,16 +748,10 @@ export default function WrappedViewer(props: ViewerProps) {
                 href="/"
                 className="inline-flex items-center gap-1.5 rounded-full bg-black/35 px-3 py-1.5 text-[11px] font-semibold text-white/90 backdrop-blur-md transition-colors hover:bg-black/50"
               >
-                🪄 {APP_NAME}
+                <Sparkles className="size-3.5 text-fuchsia-300" />
+                {APP_NAME}
               </Link>
-              <MusicPlayer analysis={analysis} spotifyTracks={spotifyTracks} onOpenPlaylist={() => {
-                const username = analysis.profile.username?.toLowerCase() || "you";
-                const seed = username.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
-                const afrobeats = ["Asake", "Burna Boy", "Rema", "Wizkid", "Davido", "Tems", "Seyi Vibez", "Odumodublvck", "Ayra Starr", "Kizz Daniel", "Mavado", "Fola"];
-                const artist = afrobeats[seed % afrobeats.length];
-                const url = `https://open.spotify.com/search/${encodeURIComponent(artist)}`;
-                window.open(url, "_blank", "noopener,noreferrer");
-              }} />
+              <MusicPlayer onOpen={() => goTo(14)} />
               <div className="flex items-center gap-1.5">
                 <span
                   aria-live="polite"
@@ -811,9 +784,10 @@ export default function WrappedViewer(props: ViewerProps) {
           <AnimatePresence>
             {started && (paused || holding) && (
               <motion.div
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
                 className="pointer-events-none absolute inset-0 z-20 grid place-items-center"
               >
                 <span className="inline-flex items-center gap-2 rounded-full bg-black/55 px-4 py-2 text-sm font-medium text-white shadow-lg backdrop-blur-md">
@@ -824,50 +798,56 @@ export default function WrappedViewer(props: ViewerProps) {
           </AnimatePresence>
 
           <div className="absolute inset-x-0 bottom-0 z-30 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:p-4">
-            <div className="rounded-2xl border border-white/15 bg-black/45 p-2 backdrop-blur-xl">
+            <div className="rounded-xl border border-white/12 bg-black/55 p-2 backdrop-blur-xl">
               {isLast ? (
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  <button
-                    type="button"
-                    onClick={downloadPng}
-                    disabled={busy !== null}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-black transition-transform hover:scale-[1.02] disabled:opacity-60"
-                  >
-                    <Download className="size-3.5" />
-                    {busy === "download" ? "Rendering..." : "Download PNG"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={shareCard}
-                    disabled={busy !== null}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-2 text-xs font-semibold text-white ring-1 ring-white/20 transition-colors hover:bg-white/15 disabled:opacity-60"
-                  >
-                    <Share2 className="size-3.5" /> Share
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFriendCode("");
-                      setCompareOpen(true);
-                    }}
-                    disabled={!code}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-2 text-xs font-semibold text-white ring-1 ring-white/20 transition-colors hover:bg-white/15 disabled:opacity-40"
-                  >
-                    <Swords className="size-3.5" /> Compare
-                  </button>
-                  <button
-                    type="button"
-                    onClick={shareLink}
-                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-white/70 transition-colors hover:text-white"
-                  >
-                    Copy link
-                  </button>
-                  <Link
-                    href="/generate"
-                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-white/70 transition-colors hover:text-white"
-                  >
-                    <RefreshCw className="size-3.5" /> Again
-                  </Link>
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={downloadPng}
+                      disabled={busy !== null}
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-white px-3 text-xs font-bold text-black transition-colors hover:bg-white/90 disabled:opacity-60"
+                    >
+                      <Download className="size-3.5" />
+                      {busy === "download" ? "Rendering..." : "Download card"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={downloadAll}
+                      disabled={busy !== null}
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-semibold text-white ring-1 ring-white/15 transition-colors hover:bg-white/15 disabled:opacity-60"
+                    >
+                      <Download className="size-3.5" />
+                      {busy === "download-all" ? "Saving all..." : `Download all ${total}`}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={shareCard}
+                      disabled={busy !== null}
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-semibold text-white ring-1 ring-white/15 transition-colors hover:bg-white/15 disabled:opacity-60"
+                    >
+                      <Share2 className="size-3.5" /> Share
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFriendCode("");
+                        setCompareOpen(true);
+                      }}
+                      disabled={!code}
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-semibold text-white ring-1 ring-white/15 transition-colors hover:bg-white/15 disabled:opacity-40"
+                    >
+                      <Swords className="size-3.5" /> Compare
+                    </button>
+                  </div>
+                  <div className="flex items-center justify-center gap-5 text-[11px] font-medium text-white/55">
+                    <button type="button" onClick={shareLink} className="transition-colors hover:text-white">
+                      Copy link
+                    </button>
+                    <Link href="/generate" className="inline-flex items-center gap-1 transition-colors hover:text-white">
+                      <RefreshCw className="size-3" /> Start over
+                    </Link>
+                  </div>
                 </div>
               ) : (
                 <div className="flex items-center gap-1.5">
@@ -876,45 +856,40 @@ export default function WrappedViewer(props: ViewerProps) {
                     onClick={goPrev}
                     disabled={index === 0}
                     aria-label="Previous card"
-                    className="grid size-9 shrink-0 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10 disabled:opacity-30"
+                    className="grid size-9 shrink-0 place-items-center rounded-lg text-white/75 transition-colors hover:bg-white/10 disabled:opacity-30"
                   >
                     <ChevronLeft className="size-5" />
                   </button>
-                  <div className="min-w-0 flex-1 text-center">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/55">
+                  <div className="min-w-0 flex-1 px-1 text-center">
+                    <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-white/50">
                       {CARD_TITLES[index]}
                     </p>
-                    <p className="truncate text-[11px] text-white/80">{captions[index]}</p>
+                    <p className="truncate text-[11px] text-white/75">{captions[index]}</p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={downloadPng}
+                    disabled={busy !== null}
+                    aria-label="Download this card"
+                    className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-white px-2.5 text-[11px] font-bold text-black transition-colors hover:bg-white/90 disabled:opacity-50"
+                  >
+                    <Download className="size-3.5" />
+                    Save
+                  </button>
                   <button
                     type="button"
                     onClick={shareCard}
                     disabled={busy !== null}
                     aria-label="Share this card"
-                    className="grid size-8 shrink-0 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10 disabled:opacity-40"
+                    className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/10 text-white/80 ring-1 ring-white/12 transition-colors hover:bg-white/15 disabled:opacity-40"
                   >
                     <Share2 className="size-4" />
                   </button>
                   <button
                     type="button"
-                    onClick={downloadPng}
-                    onMouseDown={(e) => { e.currentTarget.dataset.press = "1"; setTimeout(() => { if (e.currentTarget.dataset.press === "1") downloadAll(); }, 600); }}
-                    onMouseUp={(e) => { e.currentTarget.dataset.press = "0"; }}
-                    onMouseLeave={(e) => { e.currentTarget.dataset.press = "0"; }}
-                    onTouchStart={(e) => { e.currentTarget.dataset.press = "1"; setTimeout(() => { if (e.currentTarget.dataset.press === "1") downloadAll(); }, 600); }}
-                    onTouchEnd={(e) => { e.currentTarget.dataset.press = "0"; }}
-                    disabled={busy !== null}
-                    aria-label="Download this card (hold for all)"
-                    className="grid size-8 shrink-0 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10 disabled:opacity-40"
-                  >
-                    <Download className="size-4" />
-                    {busy === "download-all" && <span className="absolute -top-6 left-1/2 -translate-x-1/2 text-[10px] bg-black/80 px-2 py-1 rounded whitespace-nowrap">Saving all…</span>}
-                  </button>
-                  <button
-                    type="button"
                     onClick={goNext}
                     aria-label="Next card"
-                    className="grid size-9 shrink-0 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10"
+                    className="grid size-9 shrink-0 place-items-center rounded-lg text-white/75 transition-colors hover:bg-white/10"
                   >
                     <ChevronRight className="size-5" />
                   </button>
@@ -930,7 +905,7 @@ export default function WrappedViewer(props: ViewerProps) {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.35 }}
-                className="absolute inset-0 z-40 grid place-items-center bg-black/55 p-6 backdrop-blur-md"
+                className="absolute inset-0 z-40 grid place-items-center bg-[#0b0714]/80 p-6 backdrop-blur-sm"
               >
                 <motion.div
                   initial={{ opacity: 0, y: 18 }}
@@ -944,7 +919,7 @@ export default function WrappedViewer(props: ViewerProps) {
                   <h1 className="mt-4 font-display text-4xl font-bold leading-tight md:text-5xl">
                     Your 2026
                     <br />
-                    <span className="text-gradient-bright">{WRAPPED_FEATURE_NAME}</span>
+                    <span className="text-white">{WRAPPED_FEATURE_NAME}</span>
                   </h1>
                   <p className="mt-3 text-sm text-white/70">
                     {username} · powered by {aiUsed}
@@ -952,7 +927,7 @@ export default function WrappedViewer(props: ViewerProps) {
                   <Button
                     size="lg"
                     onClick={startStory}
-                    className="mt-8 h-14 w-full rounded-full bg-white text-base font-bold text-black hover:bg-white/90"
+                    className="mt-8 h-14 w-full rounded-xl bg-white text-base font-bold text-black hover:bg-white/90"
                   >
                     <Play className="mr-2 size-5 fill-current" /> Play my Wrapped
                   </Button>
@@ -1000,7 +975,7 @@ export default function WrappedViewer(props: ViewerProps) {
             <Button
               disabled={friendCode.trim().length < 4}
               onClick={() => startCompare()}
-              className="bg-gradient-to-r from-teal-600 to-emerald-600"
+              className="bg-white text-black hover:bg-white/90"
             >
               <Swords className="mr-1.5 size-4" /> Compare
             </Button>

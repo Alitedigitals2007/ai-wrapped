@@ -162,6 +162,13 @@
   .text-gradient-bright {
     @apply bg-clip-text text-transparent bg-gradient-to-r from-white via-fuchsia-100 to-violet-200;
   }
+  .card-pop {
+    background: rgba(0, 0, 0, 0.22);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07);
+    padding: 0.02em 0.12em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
   .text-gradient-warm {
     @apply bg-clip-text text-transparent bg-gradient-to-r from-amber-200 via-orange-300 to-rose-300;
   }

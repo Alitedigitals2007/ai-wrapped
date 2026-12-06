@@ -59,7 +59,6 @@ const CARD_ORDER: { key: string; theme: ThemeKey; title: string; caption: string
   { key: "mu", theme: "fun",           title: "Your Soundtrack", caption: "The playlist of your life" },
   { key: "ph", theme: "scores",        title: "Phone Habits",    caption: "How you use AI daily" },
   { key: "rd", theme: "thinking",      title: "Personality Radar", caption: "Your dimensions visualized" },
-  { key: "sh", theme: "share",         title: "Your Share Card", caption: "Ready to share" },
 ];
 
 const STORY_DURATION_MS = 8500;
@@ -1097,5 +1096,5 @@ function ShareCardView({ username, aiUsed, analysis, code }: { username: string;
   );
 }
 
-export { CARD_ORDER, STORY_DURATION_MS, CardShell, CardLabel, Tile, TileLabel, LevelDots, PALETTE, extractSpotifyTrackId, WelcomeCard, PersonalityCard, ThinkingCard, ScoresCard, CommunicationCard, InterestsCard, StrengthsCard, FunFactsCard, AchievementsCard, CareerCard, PredictionsCard, TopWordsCard, PetPeevesCard, QuestionPatternsCard, MusicCard, PhoneHabitsCard, PersonalityRadarCard, ShareCardView };
+export { CARD_ORDER, STORY_DURATION_MS, CardShell, CardLabel, Tile, TileLabel, LevelDots, PALETTE, extractSpotifyTrackId, WelcomeCard, PersonalityCard, ThinkingCard, ScoresCard, CommunicationCard, InterestsCard, StrengthsCard, FunFactsCard, AchievementsCard, CareerCard, PredictionsCard, TopWordsCard, PetPeevesCard, QuestionPatternsCard, MusicCard, PhoneHabitsCard, PersonalityRadarCard };
 export type { ThemeKey };

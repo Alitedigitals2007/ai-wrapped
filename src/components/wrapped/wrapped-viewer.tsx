@@ -26,7 +26,6 @@ import {
   MusicCard,
   PhoneHabitsCard,
   PersonalityRadarCard,
-  ShareCardView,
   CARD_ORDER,
   STORY_DURATION_MS,
 } from "./cards";
@@ -724,7 +723,6 @@ export default function WrappedViewer(props: ViewerProps) {
     <MusicCard key="mu" analysis={analysis} spotifyTracks={spotifyTracks} onPlayerOpen={setMusicOpen} />,
     <PhoneHabitsCard key="ph" analysis={analysis} />,
     <PersonalityRadarCard key="rd" analysis={analysis} />,
-    <ShareCardView key="share" username={username} aiUsed={aiUsed} analysis={analysis} code={code} />,
   ];
 
   const isLast = index === total - 1;

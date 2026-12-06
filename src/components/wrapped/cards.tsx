@@ -747,32 +747,28 @@ function extractSpotifyTrackId(url: string): string | null {
   return m ? m[1] : null;
 }
 
+function extractTrackTitleFromUrl(url: string): string | null {
+  try {
+    const urlObj = new URL(url);
+    const pathParts = urlObj.pathname.split('/');
+    const trackIndex = pathParts.indexOf('track');
+    if (trackIndex !== -1 && trackIndex + 1 < pathParts.length) {
+      return decodeURIComponent(pathParts[trackIndex + 1]).replace(/-/g, ' ');
+    }
+  } catch {}
+  return null;
+}
+
 function MusicCard({ analysis, spotifyTracks, onPlayerOpen }: { analysis: Analysis; spotifyTracks?: Record<string, string[]>; onPlayerOpen?: (open: boolean) => void }) {
-  const username = analysis.profile.username?.toLowerCase() || "you";
-  const seed = username.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
-
-  const afrobeats = [
-    { artist: "Asake", tracks: ["Lonely At The Top", "Sungba", "Organise", "Peace Be Unto You", "Amapiano"], emoji: "🎤" },
-    { artist: "Burna Boy", tracks: ["Last Last", "Ye", "On The Low", "City Boys", "Sittin' On Top Of The World"], emoji: "🌍" },
-    { artist: "Rema", tracks: ["Calm Down", "Dumebi", "Soundgasm", "Holiday", "Charm"], emoji: "🦋" },
-    { artist: "Wizkid", tracks: ["Essence", "Joro", "Ojuelegba", "Come Closer", "True Love"], emoji: "⭐" },
-    { artist: "Davido", tracks: ["Unavailable", "Feel", "FEM", "If", "Assurance"], emoji: "💰" },
-    { artist: "Tems", tracks: ["Free Mind", "Higher", "Damages", "Crazy Tings", "Me & U"], emoji: "🌙" },
-    { artist: "Seyi Vibez", tracks: ["Chance", "Billion Dollar", "Different Pattern", "Hat-trick", "Instagram"], emoji: "🔥" },
-    { artist: "Odumodublvck", tracks: ["Declan Rice", "Picanto", "Tesla Boy", "Dog Eat Dog", "100 Million"], emoji: "🎭" },
-    { artist: "Ayra Starr", tracks: ["Rush", "Sability", "Bloody Samaritan", "Commas", "21"], emoji: "✨" },
-    { artist: "Kizz Daniel", tracks: ["Buga", "Cough", "Lie", "Madu", "One Ticket"], emoji: "🎵" },
-    { artist: "Mavado", tracks: ["On The Rock", "So Special", "Gangster For Life", "Weh Dem A Do", "Star"], emoji: "🏴‍☠️" },
-    { artist: "Fola", tracks: ["Tonight", "Mandem", "Who Does That?", "Alone", "Overdue"], emoji: "🌿" },
-  ];
-
-  const pick = afrobeats[seed % afrobeats.length];
-  const tracks = pick.tracks.slice(0, 5).map((title, i) => ({
-    title,
-    artist: pick.artist,
-    spotifyUrl: spotifyTracks?.[pick.artist]?.[i] || `https://open.spotify.com/search/${encodeURIComponent(`${title} ${pick.artist}`)}`,
-    trackId: extractSpotifyTrackId(spotifyTracks?.[pick.artist]?.[i] || ""),
-  }));
+  // Build tracks from admin-added music tracks first
+  const adminTracks: { artist: string; urls: string[] }[] = [];
+  if (spotifyTracks) {
+    for (const [artist, urls] of Object.entries(spotifyTracks)) {
+      if (urls && urls.length > 0) {
+        adminTracks.push({ artist, urls });
+      }
+    }
+  }
 
   const [active, setActive] = useState<number | null>(null);
   const energy = analysis.productivity?.estimatedHoursSaved?.includes("high") ? "high" :
@@ -780,6 +776,53 @@ function MusicCard({ analysis, spotifyTracks, onPlayerOpen }: { analysis: Analys
     analysis.personality?.curiosityLevel?.toLowerCase().includes("low") ? "low" : "moderate";
   const vibe = energy === "high" ? "Turn up the volume" :
     energy === "low" ? "Late-night chill mode" : "Perfect background groove";
+
+  // Build track list: use admin tracks first, fallback to afrobeats
+  let tracks: { title: string; artist: string; spotifyUrl: string; trackId: string | null }[];
+  let artistLabel = "";
+  let artistEmoji = "";
+
+  if (adminTracks.length > 0) {
+    // Use admin tracks - flatten all artists' tracks into one list
+    tracks = adminTracks.flatMap(({ artist, urls }) =>
+      urls.slice(0, 5).map((url, i) => ({
+        title: extractTrackTitleFromUrl(url) || `Track ${i + 1}`,
+        artist,
+        spotifyUrl: url,
+        trackId: extractSpotifyTrackId(url),
+      }))
+    ).slice(0, 10); // Limit to 10 tracks max
+
+    artistLabel = `Your ${adminTracks.length === 1 ? "Artist" : "Artists"}`;
+    artistEmoji = "🎵";
+  } else {
+    // Fallback to hardcoded afrobeats
+    const username = analysis.profile.username?.toLowerCase() || "you";
+    const seed = username.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
+    const afrobeats = [
+      { artist: "Asake", tracks: ["Lonely At The Top", "Sungba", "Organise", "Peace Be Unto You", "Amapiano"], emoji: "🎤" },
+      { artist: "Burna Boy", tracks: ["Last Last", "Ye", "On The Low", "City Boys", "Sittin' On Top Of The World"], emoji: "🌍" },
+      { artist: "Rema", tracks: ["Calm Down", "Dumebi", "Soundgasm", "Holiday", "Charm"], emoji: "🦋" },
+      { artist: "Wizkid", tracks: ["Essence", "Joro", "Ojuelegba", "Come Closer", "True Love"], emoji: "⭐" },
+      { artist: "Davido", tracks: ["Unavailable", "Feel", "FEM", "If", "Assurance"], emoji: "💰" },
+      { artist: "Tems", tracks: ["Free Mind", "Higher", "Damages", "Crazy Tings", "Me & U"], emoji: "🌙" },
+      { artist: "Seyi Vibez", tracks: ["Chance", "Billion Dollar", "Different Pattern", "Hat-trick", "Instagram"], emoji: "🔥" },
+      { artist: "Odumodublvck", tracks: ["Declan Rice", "Picanto", "Tesla Boy", "Dog Eat Dog", "100 Million"], emoji: "🎭" },
+      { artist: "Ayra Starr", tracks: ["Rush", "Sability", "Bloody Samaritan", "Commas", "21"], emoji: "✨" },
+      { artist: "Kizz Daniel", tracks: ["Buga", "Cough", "Lie", "Madu", "One Ticket"], emoji: "🎵" },
+      { artist: "Mavado", tracks: ["On The Rock", "So Special", "Gangster For Life", "Weh Dem A Do", "Star"], emoji: "🏴‍☠️" },
+      { artist: "Fola", tracks: ["Tonight", "Mandem", "Who Does That?", "Alone", "Overdue"], emoji: "🌿" },
+    ];
+    const pick = afrobeats[username.split("").reduce((a, c) => a + c.charCodeAt(0), 0) % afrobeats.length];
+    tracks = pick.tracks.slice(0, 5).map((title, i) => ({
+      title,
+      artist: pick.artist,
+      spotifyUrl: `https://open.spotify.com/search/${encodeURIComponent(`${title} ${pick.artist}`)}`,
+      trackId: null,
+    }));
+    artistLabel = "Afrobeats soulmate";
+    artistEmoji = pick.emoji;
+  }
 
   return (
     <CardShell theme="fun">
@@ -790,19 +833,27 @@ function MusicCard({ analysis, spotifyTracks, onPlayerOpen }: { analysis: Analys
         {/* Artist Hero */}
         <div className="mt-4 flex items-center justify-between gap-4 rounded-lg bg-white/5 border border-white/10 p-4">
           <div className="min-w-0">
-            <div className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/35">Afrobeats soulmate</div>
-            <div className="mt-1 truncate font-display text-2xl font-bold">{pick.artist}</div>
-            <div className="mt-1 text-xs text-white/45">Matched to {analysis.personality?.personalityType}</div>
+            <div className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/35">
+              {adminTracks.length > 0 ? `Your ${adminTracks.length === 1 ? "Artist" : "Artists"}` : "Afrobeats soulmate"}
+            </div>
+            <div className="mt-1 truncate font-display text-2xl font-bold">
+              {adminTracks.length > 0 ? adminTracks.map(a => a.artist).join(", ") : tracks[0]?.artist || "Your Music"}
+            </div>
+            <div className="mt-1 text-xs text-white/45">
+              {adminTracks.length > 0
+                ? `${adminTracks.length} artist${adminTracks.length > 1 ? "s" : ""} from your admin`
+                : `Matched to ${analysis.personality?.personalityType}`}
+            </div>
           </div>
           <div className="grid size-14 shrink-0 place-items-center rounded-full bg-white/10 ring-1 ring-white/10">
-            <span className="font-display text-xl font-bold">{pick.emoji}</span>
+            <span className="font-display text-xl font-bold">{adminTracks.length > 0 ? "🎵" : "🎤"}</span>
           </div>
         </div>
 
         {/* Track List with Inline Player */}
         <div className="mt-3 flex-1 overflow-y-auto space-y-1 pr-1">
           {tracks.map((track, i) => (
-            <div key={track.title} className="border-b border-white/5">
+            <div key={`${track.artist}-${track.title}-${i}`} className="border-b border-white/5">
               <button
                 type="button"
                 onClick={() => {
@@ -863,7 +914,10 @@ function MusicCard({ analysis, spotifyTracks, onPlayerOpen }: { analysis: Analys
         <div className="mt-auto flex items-center justify-between gap-3 border-t border-white/8 pt-4">
           <div className="text-right">
             <div className="font-mono text-[9px] uppercase tracking-[0.15em] text-white/35">Mood</div>
-            <div className="mt-0.5 text-sm font-semibold">{vibe}</div>
+            <div className="mt-0.5 text-sm font-semibold">
+              {energy === "high" ? "Turn up the volume" :
+                energy === "low" ? "Late-night chill mode" : "Perfect background groove"}
+            </div>
           </div>
         </div>
       </div>

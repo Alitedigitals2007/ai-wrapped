@@ -32,20 +32,37 @@ export async function encryptApiKey(plaintext: string): Promise<string> {
   return Buffer.concat([salt, iv, authTag, ciphertext]).toString("base64");
 }
 
-export async function decryptApiKey(encrypted: string): Promise<string> {
-  const data = Buffer.from(encrypted, "base64");
+async function decryptWith(secret: string, data: Buffer): Promise<string> {
   const salt = data.subarray(0, SALT_LENGTH);
   const iv = data.subarray(SALT_LENGTH, SALT_LENGTH + IV_LENGTH);
   const authTag = data.subarray(SALT_LENGTH + IV_LENGTH, SALT_LENGTH + IV_LENGTH + 16);
   const ciphertext = data.subarray(SALT_LENGTH + IV_LENGTH + 16);
 
-  const key = await deriveKey(salt);
+  const key = (await scryptAsync(secret, salt, KEY_LENGTH)) as Buffer;
 
   const decipher = createDecipheriv(ALGORITHM, key, iv);
   decipher.setAuthTag(authTag);
   const plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
 
   return plaintext.toString("utf8");
+}
+
+export async function decryptApiKey(encrypted: string): Promise<string> {
+  const data = Buffer.from(encrypted, "base64");
+  const secrets = [
+    masterSecret() + ":ai-provider-keys",
+    process.env.API_KEY_MASTER_KEY ?? "dev-master-key-change-in-production",
+  ];
+
+  let lastError: unknown;
+  for (const secret of secrets) {
+    try {
+      return await decryptWith(secret, data);
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError;
 }
 
 const PROVIDER_CONFIG: Record<string, { testUrl: string; testMethod: "GET" | "POST"; testHeaders?: (key: string) => Record<string, string>; testBody?: (key: string) => unknown }> = {

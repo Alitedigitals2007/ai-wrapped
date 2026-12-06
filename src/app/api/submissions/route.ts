@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { analyzeResponse } from "@/lib/analysis/analyze";
+import { AnalysisConfigError } from "@/lib/analysis/types";
 import { buildSummary } from "@/lib/analysis/types";
 import { ENGINEERED_PROMPT } from "@/lib/analysis/prompt";
 import { verifySessionToken, SESSION_COOKIE } from "@/lib/session";
@@ -150,6 +151,9 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     console.error("Submission error:", error);
+    if (error instanceof AnalysisConfigError) {
+      return NextResponse.json({ error: error.message }, { status: 503 });
+    }
     return NextResponse.json(
       { error: "Something went wrong while analyzing. Please try again." },
       { status: 500 }

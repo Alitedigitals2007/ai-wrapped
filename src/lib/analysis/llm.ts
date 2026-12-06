@@ -1,7 +1,7 @@
 import OpenAI from "openai";
 import { ANALYSIS_SYSTEM_PROMPT, buildAnalysisUserPrompt } from "./prompt";
 import type { Analysis } from "./types";
-import { mergeAnalysis } from "./types";
+import { AnalysisConfigError, mergeAnalysis } from "./types";
 import { prisma } from "@/lib/prisma";
 import { decryptApiKey } from "@/lib/crypto/keys";
 import type { ChatCompletionMessageParam } from "openai/resources";
@@ -35,14 +35,6 @@ const PROVIDER_CONFIGS: Record<EngineProvider, ProviderConfig> = {
   together: { baseURL: "https://api.together.xyz/v1", model: "meta-llama/Llama-3.3-70B-Instruct-Turbo" },
   mistral: { baseURL: "https://api.mistral.ai/v1", model: "mistral-large-latest" },
 };
-
-async function getApiKey(provider: EngineProvider): Promise<string | null> {
-  const keyRecord = await prisma.aiProviderKey.findUnique({
-    where: { provider },
-  });
-  if (!keyRecord || !keyRecord.isActive) return null;
-  return decryptApiKey(keyRecord.encryptedKey);
-}
 
 function createClient(provider: EngineProvider, apiKey: string) {
   const config = PROVIDER_CONFIGS[provider];
@@ -92,37 +84,55 @@ async function tryAnalyze(provider: EngineProvider, apiKey: string, input: { use
   const config = PROVIDER_CONFIGS[provider];
 
   try {
-    const client = createClient(provider, apiKey);
-    const model = config.model;
-    const messages = buildMessages(ANALYSIS_SYSTEM_PROMPT, buildAnalysisUserPrompt(input), provider);
-    const body = buildRequestBody();
+    const userPrompt = buildAnalysisUserPrompt(input);
+    let raw: string | null = null;
 
-    // For Google, append API key to URL
-    const url = provider === "google"
-      ? `https://generativelanguage.googleapis.com/v1beta/models/${config.model}:generateContent?key=${apiKey}`
-      : undefined;
-
-    const completion = await (provider === "google"
-      ? fetch(url!, {
+    if (provider === "google") {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${config.model}:generateContent?key=${apiKey}`,
+        {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
-            contents: [{ parts: [{ text: ANALYSIS_SYSTEM_PROMPT + "\n\n" + buildAnalysisUserPrompt(input) }] }],
+            contents: [{ parts: [{ text: ANALYSIS_SYSTEM_PROMPT + "\n\n" + userPrompt }] }],
             generationConfig: { temperature: 0.4, maxOutputTokens: 2500, responseMimeType: "application/json" },
           }),
           signal: AbortSignal.timeout(60_000),
-        }).then(r => r.json())
-      : client.chat.completions.create({
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error?.message ?? `Google HTTP ${res.status}`);
+      raw = data.candidates?.[0]?.content?.parts?.[0]?.text ?? null;
+    } else if (provider === "anthropic") {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "x-api-key": apiKey,
+          "anthropic-version": "2023-06-01",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
           model: config.model,
-          ...body,
-          messages,
-        }, { signal: AbortSignal.timeout(60_000) })
-    );
-
-    let raw: string | null = null;
-    if (provider === "google") {
-      raw = completion.candidates?.[0]?.content?.parts?.[0]?.text ?? null;
+          max_tokens: 2500,
+          temperature: 0.4,
+          system: ANALYSIS_SYSTEM_PROMPT,
+          messages: [{ role: "user", content: userPrompt }],
+        }),
+        signal: AbortSignal.timeout(60_000),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error?.message ?? `Anthropic HTTP ${res.status}`);
+      raw = data?.content?.[0]?.text ?? null;
     } else {
+      const client = createClient(provider, apiKey);
+      const completion = await client.chat.completions.create(
+        {
+          model: config.model,
+          ...buildRequestBody(),
+          messages: buildMessages(ANALYSIS_SYSTEM_PROMPT, userPrompt, provider),
+        },
+        { signal: AbortSignal.timeout(60_000) }
+      );
       raw = completion.choices?.[0]?.message?.content ?? null;
     }
 
@@ -162,13 +172,37 @@ export async function analyzeWithLLM(input: {
 }): Promise<{ analysis: Analysis; provider: EngineProvider } | null> {
   const availableProviders: EngineProvider[] = ["groq", "openai", "anthropic", "deepseek", "perplexity", "google", "xai", "together", "mistral"];
 
-  for (const provider of availableProviders) {
-    const apiKey = await getApiKey(provider);
-    if (!apiKey) continue;
+  let hasAnyKey = false;
+  let hasActiveKey = false;
+  const failedProviders: string[] = [];
 
-    const result = await tryAnalyze(provider, apiKey, input);
-    if (result) return result;
+  for (const provider of availableProviders) {
+    const keyRecord = await prisma.aiProviderKey.findUnique({
+      where: { provider },
+    });
+    if (!keyRecord) continue;
+    hasAnyKey = true;
+    if (!keyRecord.isActive) continue;
+
+    hasActiveKey = true;
+    try {
+      const apiKey = await decryptApiKey(keyRecord.encryptedKey);
+      const result = await tryAnalyze(provider, apiKey, input);
+      if (result) return result;
+      failedProviders.push(provider);
+    } catch (error) {
+      console.error(`Provider ${provider} key/decrypt error:`, error);
+      failedProviders.push(provider);
+    }
   }
 
-  return null;
+  if (!hasAnyKey) return null;
+  if (!hasActiveKey) {
+    throw new AnalysisConfigError(
+      "AI provider keys exist but are inactive. Activate one in the admin dashboard (AI Keys tab)."
+    );
+  }
+  throw new AnalysisConfigError(
+    `AI analysis failed with all configured providers (${failedProviders.join(", ")}). Check the API key in the admin dashboard and try again.`
+  );
 }

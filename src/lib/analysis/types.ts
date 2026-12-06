@@ -1,3 +1,10 @@
+export class AnalysisConfigError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AnalysisConfigError";
+  }
+}
+
 export interface Profile {
   username: string;
   aiUsed: string;
